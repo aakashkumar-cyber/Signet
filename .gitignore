@@ -1,0 +1,6 @@
+.env
+data.json
+*.json.key
+service-account*.json
+credentials*.json
+node_modules/

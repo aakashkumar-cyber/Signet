@@ -161,7 +161,8 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}footer a{c
   <h1>Signature Updates</h1><p class="sub">Employees whose email signature must be changed to the current HR standard.</p>
   <div class="card">
     <div class="row" style="margin-bottom:12px">
-      <button class="btn" id="markAll">✔ Mark all as updated</button>
+      <button class="btn" id="pushAll" style="display:none">🚀 Push all pending to Gmail</button>
+      <button class="btn g" id="markAll">✔ Mark all as updated</button>
       <button class="btn g" id="dlAll">⬇ Download all signatures</button>
       <label style="margin:0 0 10px auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="onlyPend" checked style="width:auto"> Show pending only</label>
     </div>
@@ -179,13 +180,18 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}footer a{c
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const K='idcube_sig_v1';
-const def={emps:[
- {id:1,name:'Aakash Kumar',email:'aakash.kumar@idcubesystems.com',designation:'Executive',v:0},
- {id:2,name:'Priya Sharma',email:'priya.sharma@idcubesystems.com',designation:'HR Manager',v:0},
- {id:3,name:'Rahul Verma',email:'rahul.verma@idcubesystems.com',designation:'Sales Lead',v:0}],
- tpl:{banner:'',link:'https://www.idcubesystems.com/in/en/',body:'Best regards,\n{{name}}\n{{designation}}\n{{email}}',co:'IDCUBE Systems',ph:'',web:'https://www.idcubesystems.com/in/en/',col:'#f59a27',disc:'This email and any attachments are confidential and intended solely for the addressee.'},ver:1,nid:4};
+const def={emps:[{"id":1,"name":"Tufail Naiz Rather","email":"tufail@idcubesystems.com","designation":"Regional Sales Manager- MEA Region","v":0},{"id":2,"name":"Hussain Ali","email":"hussain.ali@idcubesystems.com","designation":"Sales Manager- UAE,Oman&Kuwait","v":0},{"id":3,"name":"Mohemmad Abd El Rahman Elsayed","email":"mohammed.elsayed@idcubesystems.com","designation":"Regional Business Development Manager- KSA, Bahrain and EGYPT","v":0},{"id":4,"name":"Venkatesan","email":"venkatesan@idcubesystems.com","designation":"Director- Product Management & Marketing","v":0},{"id":5,"name":"Gautham N Vasudevan","email":"gautham@idcubesystems.com","designation":"VP- Channel Business and Consultant (India)","v":0},{"id":6,"name":"Dileep Arya","email":"dileep.arya@idcubesystems.com","designation":"National Business Development Manager- CRE Vertical","v":0},{"id":7,"name":"Parveen Arora","email":"parveen@idcubesystems.com","designation":"VP Sales India","v":0},{"id":8,"name":"Siddharth Choudhary","email":"siddharth.choudhary@idcubesystems.com","designation":"Regional Sales Manager Key Markets (Pune & Hyderbad)","v":0},{"id":9,"name":"Ravi Ranjan","email":"ravi@idcubesystems.com","designation":"Channel Sales Manager – North and East India","v":0},{"id":10,"name":"Naga Veena M R","email":"veena@idcubesystems.com","designation":"Sales Support Manager","v":0},{"id":11,"name":"Mugees Ahmed","email":"mugees@idcubesystems.com","designation":"Director- Business Development Middle East","v":0},{"id":12,"name":"P T Venkat Sravan kumar Reddy","email":"sravan@idcubesystems.com","designation":"Channel Sales Manager - South","v":0},{"id":13,"name":"Salman Mehboob Shaikh","email":"salman@idcubesystems.com","designation":"Channel Sales Manager - West","v":0},{"id":14,"name":"Mahesh Prakash Gunjikar","email":"mahesh.gunjikar@idcubesystems.com","designation":"Director- Enterprise Accounts India","v":0}],
+ tpl:{banner:'',link:'https://www.idcubesystems.com/in/en/',body:'Best regards,\n{{name}}\n{{designation}}\n{{email}}',co:'IDCUBE Systems',ph:'',web:'https://www.idcubesystems.com/in/en/',col:'#f59a27',disc:'This email and any attachments are confidential and intended solely for the addressee.'},ver:1,nid:15};
 let S=JSON.parse(localStorage.getItem(K)||'null')||def;
-const save=()=>localStorage.setItem(K,JSON.stringify(S));
+let API=null; // server status when running via server.js
+const save=()=>{localStorage.setItem(K,JSON.stringify(S));if(API)fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)}).catch(()=>toast('Could not save to server'))};
+async function pushGmail(list){
+  if(!API?.configured){toast('Gmail push is not configured on the server');return null}
+  if(!list.length){toast('Nothing to push');return null}
+  toast('Pushing '+list.length+' signature(s) to Gmail…');
+  let j;try{const r=await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:list.map(e=>({email:e.email,html:sigHTML(e)}))})});j=await r.json();if(!r.ok)throw new Error(j.error)}catch(x){toast('Push failed: '+x.message);return null}
+  let ok=0;for(const r of j.results){const e=S.emps.find(x=>x.email===r.email);if(!e)continue;if(r.ok){e.v=S.ver;delete e.err;ok++}else e.err=r.error}
+  save();render();toast(ok+' updated in Gmail'+(ok<j.results.length?', '+(j.results.length-ok)+' failed (see Status)':''));return j.results}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^(https?:|mailto:|data:image\/)/i.test(u)?u:'';
 const ini=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
@@ -219,7 +225,7 @@ function render(){
   const p=S.emps.filter(pending).length;
   countTo('total',S.emps.length);countTo('pend',p);countTo('done',S.emps.length-p);$('#pendBadge').textContent=p;
   const dl=S.emps.filter(e=>!$('#onlyPend').checked||pending(e));
-  $('#depBody').innerHTML=dl.length?dl.map((e,i)=>`<tr style="animation-delay:${i*.05}s"><td><span class="av">${esc(ini(e.name))}</span>${esc(e.name)}<div class="hint" style="margin:0 0 0 44px">${esc(e.designation)}</div></td><td>${esc(e.email)}</td><td><span class="pill ${pending(e)?'p':'u'}">${pending(e)?'Needs update':'Up to date'}</span></td><td style="text-align:right;white-space:nowrap"><button class="btn sm" onclick="show(${e.id})">Preview &amp; copy</button> ${pending(e)?`<button class="btn g sm" onclick="done(${e.id})">Mark updated</button>`:''}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">🎉 All signatures are up to date.</td></tr>';
+  $('#depBody').innerHTML=dl.length?dl.map((e,i)=>`<tr style="animation-delay:${i*.05}s"><td><span class="av">${esc(ini(e.name))}</span>${esc(e.name)}<div class="hint" style="margin:0 0 0 44px">${esc(e.designation)}</div></td><td>${esc(e.email)}</td><td><span class="pill ${pending(e)?'p':'u'}">${pending(e)?'Needs update':'Up to date'}</span>${e.err?`<div class="hint" style="color:#c0392b;max-width:240px">${esc(e.err)}</div>`:''}</td><td style="text-align:right;white-space:nowrap">${API?.configured?`<button class="btn sm" onclick="pushOne(${e.id})">🚀 Push to Gmail</button> `:''}<button class="btn g sm" onclick="show(${e.id})">Preview &amp; copy</button> ${pending(e)?`<button class="btn g sm" onclick="done(${e.id})">Mark updated</button>`:''}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">🎉 All signatures are up to date.</td></tr>';
 }
 function countTo(k,n){const el=$(`[data-c=${k}]`),from=+el.textContent||0;if(from===n)return;const t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/600);el.textContent=Math.round(from+(n-from)*p);if(p<1)requestAnimationFrame(f)})(t0)}
 $('#empForm').onsubmit=ev=>{ev.preventDefault();const id=+$('#eid').value,o={name:$('#en').value.trim(),email:$('#ee').value.trim(),designation:$('#ed').value.trim()};
@@ -248,11 +254,13 @@ function pv(){const e=S.emps.find(x=>x.id==$('#pvEmp').value)||{name:'Full Name'
 $$('#tpl input,#tpl textarea').forEach(i=>i.addEventListener('input',pv));$('#pvEmp').onchange=pv;
 $('#banFile').onchange=ev=>{const f=ev.target.files[0];if(!f)return;if(f.size>1.5e6)return toast('Image too large (max 1.5 MB)');const r=new FileReader();r.onload=()=>{$('#banUrl').value=r.result;pv();toast('Banner loaded')};r.readAsDataURL(f)};
 $('#banClear').onclick=()=>{$('#banUrl').value='';pv()};
-$('#tplSave').onclick=()=>{S.tpl=draft();S.ver++;try{save()}catch{return toast('Storage full — use a banner URL instead of upload')}render();toast('Standard saved — '+S.emps.length+' signatures need updating');go('dep')};
+$('#tplSave').onclick=()=>{S.tpl=draft();S.ver++;try{save()}catch{return toast('Storage full — use a banner URL instead of upload')}render();go('dep');if(API?.configured){if(confirm('Standard saved. Push it now to the Gmail signature of all '+S.emps.length+' employees?\n\nThis overwrites their current signatures.'))pushGmail(S.emps)}else toast('Standard saved — '+S.emps.length+' signatures need updating')};
 
 // deploy
 let cur=null;
 window.show=id=>{cur=S.emps.find(e=>e.id===id);$('#mBody').innerHTML=sigHTML(cur);$('#modal').classList.add('on')};
+window.pushOne=id=>pushGmail([S.emps.find(e=>e.id===id)]);
+$('#pushAll').onclick=()=>{const l=S.emps.filter(pending);if(l.length&&confirm('Overwrite the Gmail signature of '+l.length+' employee(s) with the HR standard?'))pushGmail(l)};
 window.done=id=>{S.emps.find(e=>e.id===id).v=S.ver;save();render();toast('Marked as updated')};
 $('#mClose').onclick=()=>$('#modal').classList.remove('on');$('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')};
 $('#mDone').onclick=()=>{done(cur.id);$('#modal').classList.remove('on')};
@@ -260,6 +268,16 @@ $('#mDl').onclick=()=>dl(cur.email.split('@')[0]+'-signature.html','<!DOCTYPE ht
 $('#mCopy').onclick=async()=>{const h=sigHTML(cur);try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([cur.name],{type:'text/plain'})})]);toast('Signature copied — paste into your mail signature settings')}catch{const r=document.createRange();r.selectNodeContents($('#mBody'));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy');toast('Signature copied')}};
 $('#markAll').onclick=()=>{S.emps.forEach(e=>e.v=S.ver);save();render();toast('All signatures marked as updated')};
 $('#dlAll').onclick=()=>dl('idcube-all-signatures.html','<!DOCTYPE html><meta charset="utf-8"><title>IDCUBE signatures</title>'+S.emps.map(e=>`<h3 style="font-family:Arial">${esc(e.name)} &lt;${esc(e.email)}&gt;</h3>${sigHTML(e)}<hr>`).join(''),'text/html');
+(async()=>{
+  try{
+    API=await (await fetch('/api/status')).json();
+    const st=await (await fetch('/api/state')).json();
+    if(st&&st.emps)S=st;else save();
+    $('#pushAll').style.display=API.configured?'':'none';
+    if(!API.configured)$('#dep .sub').insertAdjacentHTML('afterend','<div class="card" style="border-color:#f5c07a;background:#fff8ef">⚠ Gmail push is not configured on the server yet — see README (service account). Until then, use Preview &amp; copy.</div>');
+  }catch{API=null}
+  render();
+})();
 render();
 </script>
 </body>
