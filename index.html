@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDCUBE · Email Signature Manager</title>
+<style>
+:root{--or:#f59a27;--or2:#ffb653;--dk:#37332f;--bg:#faf8f5;--card:#fff;--ln:#ece6dd;--mut:#8a8178;--ok:#2e9e6a;--warn:#e0791a}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--dk);min-height:100vh;overflow-x:hidden}
+/* animated background */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.bg span{position:absolute;width:26px;height:30px;background:var(--or);opacity:.08;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);animation:float linear infinite}
+@keyframes float{from{transform:translateY(110vh) rotate(0)}to{transform:translateY(-20vh) rotate(360deg)}}
+.blob{position:fixed;width:520px;height:520px;border-radius:50%;filter:blur(90px);z-index:-2;opacity:.25;animation:drift 18s ease-in-out infinite alternate}
+.b1{background:var(--or2);top:-160px;right:-120px}.b2{background:#ffd9a8;bottom:-200px;left:-140px;animation-delay:-8s}
+@keyframes drift{to{transform:translate(-80px,60px) scale(1.15)}}
+/* header */
+header{display:flex;align-items:center;gap:24px;padding:14px 32px;background:rgba(255,255,255,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:20;animation:down .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes down{from{transform:translateY(-100%);opacity:0}}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--dk);transition:transform .3s}
+.logo:hover{transform:scale(1.05)}
+.logo svg.cube{width:46px;height:46px;overflow:visible}
+.logo .hex{fill:var(--or);animation:pop .9s .2s both cubic-bezier(.3,1.5,.5,1);transform-origin:center}
+.logo .dot{fill:var(--or);stroke:#fff;stroke-width:3;animation:pop .6s both}
+.logo .dot:nth-of-type(2){animation-delay:.7s}.logo .dot:nth-of-type(3){animation-delay:.85s}.logo .dot:nth-of-type(4){animation-delay:1s}.logo .dot:nth-of-type(5){animation-delay:1.15s}
+.logo .arm{stroke:#fff;stroke-width:4;stroke-linecap:round;fill:none;stroke-dasharray:40;animation:draw 1s .6s both}
+@keyframes pop{from{transform:scale(0);opacity:0}}
+@keyframes draw{from{stroke-dashoffset:40}}
+.logo b{font-size:25px;letter-spacing:1.5px;font-weight:600}
+.logo b i{font-style:normal;display:inline-block;animation:letter .5s both}
+@keyframes letter{from{transform:translateY(14px);opacity:0}}
+.logo small{display:block;font-size:10px;color:var(--mut);letter-spacing:.5px;font-weight:400;margin-top:-2px}
+nav{display:flex;gap:6px;margin-left:auto;position:relative}
+nav button{background:none;border:0;font:inherit;font-weight:600;color:var(--mut);padding:10px 18px;border-radius:10px;cursor:pointer;transition:.25s;position:relative}
+nav button:hover{color:var(--dk);background:#f3ede4}
+nav button.on{color:#fff;background:linear-gradient(135deg,var(--or),#e8851a);box-shadow:0 6px 16px -6px var(--or)}
+nav .badge{background:#fff;color:var(--warn);border-radius:10px;font-size:11px;padding:1px 7px;margin-left:6px}
+main{max-width:1200px;margin:0 auto;padding:30px 28px 80px}
+section{display:none}section.on{display:block;animation:fade .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes fade{from{opacity:0;transform:translateY(24px)}}
+h1{font-size:28px;margin-bottom:4px}.sub{color:var(--mut);margin-bottom:24px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.stat{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:18px 22px;position:relative;overflow:hidden;transition:.3s}
+.stat:hover{transform:translateY(-4px);box-shadow:0 14px 30px -14px rgba(245,154,39,.5)}
+.stat::after{content:"";position:absolute;right:-20px;top:-20px;width:80px;height:80px;background:var(--or);opacity:.1;border-radius:50%}
+.stat b{font-size:34px;color:var(--or)}.stat span{display:block;color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:22px;margin-bottom:20px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+label{font-size:12px;font-weight:600;color:var(--mut);display:block;margin-bottom:4px}
+input,textarea,select{font:inherit;padding:10px 12px;border:1.5px solid var(--ln);border-radius:10px;background:#fff;width:100%;transition:.2s}
+input:focus,textarea:focus{outline:0;border-color:var(--or);box-shadow:0 0 0 4px rgba(245,154,39,.15)}
+textarea{resize:vertical;min-height:110px}
+.f{flex:1;min-width:180px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 18px;cursor:pointer;background:linear-gradient(135deg,var(--or),#e8851a);color:#fff;transition:.25s;box-shadow:0 6px 14px -8px var(--or);position:relative;overflow:hidden}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 20px -8px var(--or)}.btn:active{transform:scale(.97)}
+.btn.g{background:#f3ede4;color:var(--dk);box-shadow:none}.btn.d{background:#fdeceb;color:#c0392b;box-shadow:none}
+.btn.sm{padding:6px 12px;font-size:13px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;padding:10px 12px;border-bottom:2px solid var(--ln)}
+td{padding:12px;border-bottom:1px solid var(--ln);vertical-align:middle}
+tbody tr{animation:rowin .5s both;transition:background .2s}tbody tr:hover{background:#fff8ef}
+@keyframes rowin{from{opacity:0;transform:translateX(-20px)}}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--or),#e8851a);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;margin-right:10px;vertical-align:middle}
+.pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px}
+.pill.p{background:#fff1e0;color:var(--warn)}.pill.u{background:#e3f6ec;color:var(--ok)}
+.pill.p::before,.pill.u::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:6px}
+.pill.p::before{animation:pulse 1.4s infinite}
+@keyframes pulse{50%{transform:scale(1.8);opacity:.3}}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:900px){.split,.stats{grid-template-columns:1fr}header{flex-wrap:wrap;padding:12px 16px}nav{margin:0;flex-wrap:wrap}}
+.preview{background:#fff;border:1px dashed #d9cfc1;border-radius:12px;padding:20px;overflow:auto}
+.hint{font-size:12px;color:var(--mut);margin-top:6px}code{background:#f3ede4;padding:1px 6px;border-radius:5px;font-size:12px}
+.modal{position:fixed;inset:0;background:rgba(40,34,28,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal.on{display:flex;animation:fade .3s}.modal .box{background:#fff;border-radius:18px;padding:26px;max-width:720px;width:100%;max-height:90vh;overflow:auto;animation:zoom .4s cubic-bezier(.3,1.4,.5,1)}
+@keyframes zoom{from{transform:scale(.85);opacity:0}}
+.toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,100px);background:var(--dk);color:#fff;padding:12px 22px;border-radius:12px;transition:.4s cubic-bezier(.3,1.4,.5,1);z-index:99}
+.toast.on{transform:translate(-50%,0)}
+.empty{text-align:center;color:var(--mut);padding:40px}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}footer a{color:var(--or);text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="bg" id="bg"></div>
+
+<header>
+  <a class="logo" href="https://www.idcubesystems.com/in/en/" target="_blank" rel="noopener" title="Visit IDCUBE website">
+    <svg class="cube" viewBox="0 0 100 100">
+      <path class="hex" d="M50 3 L92 27 Q96 30 96 35 L96 72 Q96 77 92 80 L54 98 Q50 100 46 98 L8 80 Q4 77 4 72 L4 35 Q4 30 8 27 Z"/>
+      <path class="arm" d="M18 38 L50 52 L82 38 M50 52 V88"/>
+      <circle class="dot" cx="17" cy="33" r="9"/><circle class="dot" cx="83" cy="33" r="9"/>
+      <circle class="dot" cx="50" cy="52" r="13"/><circle class="dot" cx="50" cy="90" r="9"/>
+    </svg>
+    <div><b id="wordmark"></b><small>Email Signature Manager ↗</small></div>
+  </a>
+  <nav id="nav">
+    <button data-t="emp" class="on">👥 Employees</button>
+    <button data-t="tpl">🎨 Signature Standard</button>
+    <button data-t="dep">📬 Signature Updates <span class="badge" id="pendBadge">0</span></button>
+  </nav>
+</header>
+
+<main>
+<!-- 1 EMPLOYEES -->
+<section id="emp" class="on">
+  <h1>Admin Dashboard</h1><p class="sub">Maintain the employee directory — name, email and designation.</p>
+  <div class="stats">
+    <div class="stat"><b data-c="total">0</b><span>Employees</span></div>
+    <div class="stat"><b data-c="pend">0</b><span>Signatures to update</span></div>
+    <div class="stat"><b data-c="done">0</b><span>Signatures up to date</span></div>
+  </div>
+  <div class="card">
+    <form id="empForm" class="row">
+      <input type="hidden" id="eid">
+      <div class="f"><label>Full name</label><input id="en" required placeholder="e.g. Aakash Kumar"></div>
+      <div class="f"><label>Email ID</label><input id="ee" type="email" required placeholder="name@idcubesystems.com"></div>
+      <div class="f"><label>Designation</label><input id="ed" required placeholder="e.g. Sales Manager"></div>
+      <button class="btn" id="eSave">＋ Add employee</button>
+      <button type="button" class="btn g" id="eCancel" style="display:none">Cancel</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:12px">
+      <div class="f"><input id="search" placeholder="🔍 Search by name, email or designation"></div>
+      <button class="btn g" id="csvIn">⬆ Import CSV</button><button class="btn g" id="csvOut">⬇ Export CSV</button>
+      <input type="file" id="csvFile" accept=".csv" hidden>
+    </div>
+    <table><thead><tr><th>Employee</th><th>Email</th><th>Designation</th><th></th></tr></thead><tbody id="empBody"></tbody></table>
+    <div class="hint">CSV columns: <code>name,email,designation</code> (header row optional)</div>
+  </div>
+</section>
+
+<!-- 2 TEMPLATE -->
+<section id="tpl">
+  <h1>Signature Standard</h1><p class="sub">Design once — it is applied to every employee automatically. Saving marks all employees as “to update”.</p>
+  <div class="split">
+    <div class="card">
+      <div class="row"><div class="f"><label>Banner image — upload</label><input type="file" id="banFile" accept="image/*"></div></div>
+      <div style="margin-top:12px"><label>…or banner image URL (recommended for real emails)</label><input id="banUrl" placeholder="https://…/banner.png"></div>
+      <div style="margin-top:12px"><label>Banner click-through link</label><input id="banLink" placeholder="https://www.idcubesystems.com/in/en/"></div>
+      <div style="margin-top:12px"><label>Standard signature body</label>
+        <textarea id="body"></textarea>
+        <div class="hint">Placeholders: <code>{{name}}</code> <code>{{designation}}</code> <code>{{email}}</code> — filled per employee. Line breaks are kept.</div></div>
+      <div class="row" style="margin-top:12px">
+        <div class="f"><label>Company</label><input id="co"></div><div class="f"><label>Phone</label><input id="ph"></div></div>
+      <div class="row" style="margin-top:12px">
+        <div class="f"><label>Website</label><input id="web"></div><div class="f"><label>Accent colour</label><input id="col" type="color" style="height:42px;padding:4px"></div></div>
+      <div style="margin-top:12px"><label>Disclaimer (optional)</label><textarea id="disc" style="min-height:70px"></textarea></div>
+      <div class="row" style="margin-top:16px"><button class="btn" id="tplSave">💾 Save standard &amp; apply to all</button><button class="btn g" id="banClear">Remove banner</button></div>
+    </div>
+    <div class="card">
+      <label>Live preview</label>
+      <select id="pvEmp" style="margin-bottom:12px"></select>
+      <div class="preview" id="pv"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 DEPLOY -->
+<section id="dep">
+  <h1>Signature Updates</h1><p class="sub">Employees whose email signature must be changed to the current HR standard.</p>
+  <div class="card">
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn" id="markAll">✔ Mark all as updated</button>
+      <button class="btn g" id="dlAll">⬇ Download all signatures</button>
+      <label style="margin:0 0 10px auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="onlyPend" checked style="width:auto"> Show pending only</label>
+    </div>
+    <table><thead><tr><th>Employee</th><th>Email</th><th>Status</th><th></th></tr></thead><tbody id="depBody"></tbody></table>
+  </div>
+</section>
+</main>
+<footer>© IDCUBE · <a href="https://www.idcubesystems.com/in/en/" target="_blank" rel="noopener">www.idcubesystems.com</a></footer>
+
+<div class="modal" id="modal"><div class="box"><div id="mBody" class="preview"></div>
+  <div class="row" style="margin-top:16px"><button class="btn" id="mCopy">📋 Copy signature</button><button class="btn g" id="mDl">⬇ Download .html</button><button class="btn g" id="mDone">✔ Mark updated</button><button class="btn g" id="mClose" style="margin-left:auto">Close</button></div>
+  <div class="hint">Copy → in Outlook/Gmail: Settings › Signature › paste. Banner images must be a public URL to display for recipients.</div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const K='idcube_sig_v1';
+const def={emps:[
+ {id:1,name:'Aakash Kumar',email:'aakash.kumar@idcubesystems.com',designation:'Executive',v:0},
+ {id:2,name:'Priya Sharma',email:'priya.sharma@idcubesystems.com',designation:'HR Manager',v:0},
+ {id:3,name:'Rahul Verma',email:'rahul.verma@idcubesystems.com',designation:'Sales Lead',v:0}],
+ tpl:{banner:'',link:'https://www.idcubesystems.com/in/en/',body:'Best regards,\n{{name}}\n{{designation}}\n{{email}}',co:'IDCUBE Systems',ph:'',web:'https://www.idcubesystems.com/in/en/',col:'#f59a27',disc:'This email and any attachments are confidential and intended solely for the addressee.'},ver:1,nid:4};
+let S=JSON.parse(localStorage.getItem(K)||'null')||def;
+const save=()=>localStorage.setItem(K,JSON.stringify(S));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^(https?:|mailto:|data:image\/)/i.test(u)?u:'';
+const ini=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2200)}
+
+// logo + bg
+$('#wordmark').innerHTML=[...'IDCUBE'].map((c,i)=>`<i style="animation-delay:${.9+i*.08}s">${c}</i>`).join('');
+$('#bg').innerHTML=Array.from({length:22},()=>`<span style="left:${Math.random()*100}%;animation-duration:${14+Math.random()*22}s;animation-delay:-${Math.random()*30}s;transform:scale(${.6+Math.random()*1.8})"></span>`).join('');
+
+// tabs
+function go(t){$$('section').forEach(s=>s.classList.toggle('on',s.id===t));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo({top:0,behavior:'smooth'});if(t==='tpl')renderTpl();render()}
+$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+
+// signature builder
+function sigHTML(e,t=S.tpl){
+  const fill=s=>esc(s).replace(/\{\{name\}\}/g,esc(e.name)).replace(/\{\{designation\}\}/g,esc(e.designation)).replace(/\{\{email\}\}/g,`<a href="mailto:${esc(e.email)}" style="color:${t.col};text-decoration:none">${esc(e.email)}</a>`).replace(/\n/g,'<br>');
+  const bu=safeUrl(t.banner),bl=safeUrl(t.link);
+  const ban=bu?`<tr><td style="padding-top:14px">${bl?`<a href="${esc(bl)}">`:''}<img src="${esc(bu)}" alt="${esc(t.co)}" style="max-width:600px;width:100%;display:block;border:0">${bl?'</a>':''}</td></tr>`:'';
+  const web=safeUrl(t.web);
+  return `<table cellpadding="0" cellspacing="0" border="0" style="font-family:Segoe UI,Arial,sans-serif;font-size:13px;color:#37332f;line-height:1.5"><tr><td style="border-left:3px solid ${esc(t.col)};padding-left:12px">${fill(t.body)}</td></tr>`+
+  `<tr><td style="padding-top:8px;font-size:12px"><b style="color:${esc(t.col)}">${esc(t.co)}</b>${t.ph?' &nbsp;|&nbsp; '+esc(t.ph):''}${web?` &nbsp;|&nbsp; <a href="${esc(web)}" style="color:#37332f;text-decoration:none">${esc(web.replace(/^https?:\/\//,''))}</a>`:''}</td></tr>${ban}`+
+  (t.disc?`<tr><td style="padding-top:10px;font-size:10px;color:#8a8178">${esc(t.disc)}</td></tr>`:'')+`</table>`;
+}
+
+// employees
+const pending=e=>e.v!==S.ver;
+function render(){
+  const q=$('#search').value.toLowerCase();
+  const list=S.emps.filter(e=>(e.name+e.email+e.designation).toLowerCase().includes(q));
+  $('#empBody').innerHTML=list.length?list.map((e,i)=>`<tr style="animation-delay:${i*.04}s"><td><span class="av">${esc(ini(e.name))}</span>${esc(e.name)}</td><td>${esc(e.email)}</td><td>${esc(e.designation)}</td><td style="text-align:right;white-space:nowrap"><button class="btn g sm" onclick="edit(${e.id})">Edit</button> <button class="btn d sm" onclick="del(${e.id})">Delete</button></td></tr>`).join(''):'<tr><td colspan="4" class="empty">No employees yet — add one above.</td></tr>';
+  const p=S.emps.filter(pending).length;
+  countTo('total',S.emps.length);countTo('pend',p);countTo('done',S.emps.length-p);$('#pendBadge').textContent=p;
+  const dl=S.emps.filter(e=>!$('#onlyPend').checked||pending(e));
+  $('#depBody').innerHTML=dl.length?dl.map((e,i)=>`<tr style="animation-delay:${i*.05}s"><td><span class="av">${esc(ini(e.name))}</span>${esc(e.name)}<div class="hint" style="margin:0 0 0 44px">${esc(e.designation)}</div></td><td>${esc(e.email)}</td><td><span class="pill ${pending(e)?'p':'u'}">${pending(e)?'Needs update':'Up to date'}</span></td><td style="text-align:right;white-space:nowrap"><button class="btn sm" onclick="show(${e.id})">Preview &amp; copy</button> ${pending(e)?`<button class="btn g sm" onclick="done(${e.id})">Mark updated</button>`:''}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">🎉 All signatures are up to date.</td></tr>';
+}
+function countTo(k,n){const el=$(`[data-c=${k}]`),from=+el.textContent||0;if(from===n)return;const t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/600);el.textContent=Math.round(from+(n-from)*p);if(p<1)requestAnimationFrame(f)})(t0)}
+$('#empForm').onsubmit=ev=>{ev.preventDefault();const id=+$('#eid').value,o={name:$('#en').value.trim(),email:$('#ee').value.trim(),designation:$('#ed').value.trim()};
+  if(id){Object.assign(S.emps.find(e=>e.id===id),o,{v:0});toast('Employee updated — signature needs refresh')}else{S.emps.push({id:S.nid++,...o,v:0});toast('Employee added')}
+  save();resetForm();render()};
+function resetForm(){$('#empForm').reset();$('#eid').value='';$('#eSave').textContent='＋ Add employee';$('#eCancel').style.display='none'}
+$('#eCancel').onclick=resetForm;
+window.edit=id=>{const e=S.emps.find(x=>x.id===id);$('#eid').value=id;$('#en').value=e.name;$('#ee').value=e.email;$('#ed').value=e.designation;$('#eSave').textContent='💾 Save changes';$('#eCancel').style.display='';scrollTo({top:0,behavior:'smooth'});$('#en').focus()};
+window.del=id=>{if(confirm('Delete this employee?')){S.emps=S.emps.filter(e=>e.id!==id);save();render()}};
+$('#search').oninput=render;$('#onlyPend').onchange=render;
+// CSV
+const csvCell=s=>/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()}
+$('#csvOut').onclick=()=>dl('idcube-employees.csv','name,email,designation\n'+S.emps.map(e=>[e.name,e.email,e.designation].map(csvCell).join(',')).join('\n'),'text/csv');
+$('#csvIn').onclick=()=>$('#csvFile').click();
+function parseCSV(t){const rows=[];let r=[''],q=false,row=[];r=[];let c='';for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'&&t[i+1]=='"'){c+='"';i++}else if(ch=='"')q=false;else c+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(c);c=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;row.push(c);c='';rows.push(row);row=[]}else c+=ch}if(c||row.length){row.push(c);rows.push(row)}return rows}
+$('#csvFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;let n=0;
+  for(const r of parseCSV(await f.text())){if(r.length<3||!/@/.test(r[1]||''))continue;const em=r[1].trim();if(S.emps.some(e=>e.email.toLowerCase()===em.toLowerCase()))continue;S.emps.push({id:S.nid++,name:r[0].trim(),email:em,designation:r[2].trim(),v:0});n++}
+  save();render();toast(n+' employees imported');ev.target.value=''};
+
+// template
+const T={banUrl:'banner',banLink:'link',body:'body',co:'co',ph:'ph',web:'web',col:'col',disc:'disc'};
+function renderTpl(){for(const[i,k]of Object.entries(T))$('#'+i).value=S.tpl[k]||'';$('#pvEmp').innerHTML=S.emps.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')||'<option>(no employees)</option>';pv()}
+function draft(){const t={...S.tpl};for(const[i,k]of Object.entries(T))t[k]=$('#'+i).value;return t}
+function pv(){const e=S.emps.find(x=>x.id==$('#pvEmp').value)||{name:'Full Name',email:'name@idcubesystems.com',designation:'Designation'};$('#pv').innerHTML=sigHTML(e,draft())}
+$$('#tpl input,#tpl textarea').forEach(i=>i.addEventListener('input',pv));$('#pvEmp').onchange=pv;
+$('#banFile').onchange=ev=>{const f=ev.target.files[0];if(!f)return;if(f.size>1.5e6)return toast('Image too large (max 1.5 MB)');const r=new FileReader();r.onload=()=>{$('#banUrl').value=r.result;pv();toast('Banner loaded')};r.readAsDataURL(f)};
+$('#banClear').onclick=()=>{$('#banUrl').value='';pv()};
+$('#tplSave').onclick=()=>{S.tpl=draft();S.ver++;try{save()}catch{return toast('Storage full — use a banner URL instead of upload')}render();toast('Standard saved — '+S.emps.length+' signatures need updating');go('dep')};
+
+// deploy
+let cur=null;
+window.show=id=>{cur=S.emps.find(e=>e.id===id);$('#mBody').innerHTML=sigHTML(cur);$('#modal').classList.add('on')};
+window.done=id=>{S.emps.find(e=>e.id===id).v=S.ver;save();render();toast('Marked as updated')};
+$('#mClose').onclick=()=>$('#modal').classList.remove('on');$('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')};
+$('#mDone').onclick=()=>{done(cur.id);$('#modal').classList.remove('on')};
+$('#mDl').onclick=()=>dl(cur.email.split('@')[0]+'-signature.html','<!DOCTYPE html><meta charset="utf-8">'+sigHTML(cur),'text/html');
+$('#mCopy').onclick=async()=>{const h=sigHTML(cur);try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([cur.name],{type:'text/plain'})})]);toast('Signature copied — paste into your mail signature settings')}catch{const r=document.createRange();r.selectNodeContents($('#mBody'));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy');toast('Signature copied')}};
+$('#markAll').onclick=()=>{S.emps.forEach(e=>e.v=S.ver);save();render();toast('All signatures marked as updated')};
+$('#dlAll').onclick=()=>dl('idcube-all-signatures.html','<!DOCTYPE html><meta charset="utf-8"><title>IDCUBE signatures</title>'+S.emps.map(e=>`<h3 style="font-family:Arial">${esc(e.name)} &lt;${esc(e.email)}&gt;</h3>${sigHTML(e)}<hr>`).join(''),'text/html');
+render();
+</script>
+</body>
+</html>
