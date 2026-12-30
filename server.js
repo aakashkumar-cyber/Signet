@@ -49,6 +49,8 @@ async function setSignature(email, html) {
 // ---- http ----
 const send = (res, code, body, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
 const readBody = req => new Promise((ok, no) => { let d = ''; req.on('data', c => { d += c; if (d.length > 8e6) { no(new Error('too large')); req.destroy(); } }); req.on('end', () => ok(d)); });
+const readBuf = req => new Promise((ok, no) => { const c = []; let n = 0; req.on('data', d => { n += d.length; if (n > 25e6) { no(new Error('file too large')); req.destroy(); } else c.push(d); }); req.on('end', () => ok(Buffer.concat(c))); });
+const { parseMaster, mergeMaster } = require('./master-import');
 const okAuth = req => {
   if (!PASS) return true;
   const h = (req.headers.authorization || '').split(' ')[1] || '';
@@ -72,6 +74,13 @@ http.createServer(async (req, res) => {
       return send(res, 200, fs.existsSync(DATA) ? fs.readFileSync(DATA, 'utf8') : 'null');
     if (url === '/api/state' && req.method === 'PUT') {
       const body = await readBody(req); JSON.parse(body); fs.writeFileSync(DATA, body); return send(res, 200, { ok: true });
+    }
+    if (url === '/api/import-master' && req.method === 'POST') {
+      const parsed = parseMaster(await readBuf(req));
+      const S = fs.existsSync(DATA) ? JSON.parse(fs.readFileSync(DATA, 'utf8')) : { emps: [], nid: 1 };
+      if (fs.existsSync(DATA)) fs.copyFileSync(DATA, DATA.replace(/data\.json$/, 'data.backup.json'));
+      const summary = mergeMaster(S, parsed); fs.writeFileSync(DATA, JSON.stringify(S));
+      return send(res, 200, { summary, state: S });
     }
     if (url === '/api/push' && req.method === 'POST') {
       if (!sa) return send(res, 400, { error: 'Google service account not configured on the server (see README).' });

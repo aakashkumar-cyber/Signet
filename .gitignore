@@ -6,3 +6,5 @@ credentials*.json
 node_modules/
 reflected-flux-*.json
 /*.png
+*.xlsx
+data.backup.json
