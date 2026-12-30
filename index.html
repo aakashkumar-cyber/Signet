@@ -184,7 +184,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}footer a{c
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const K='idcube_sig_v1';
 const def={emps:[{"id":1,"name":"Tufail Naiz Rather","email":"tufail@idcubesystems.com","designation":"Regional Sales Manager- MEA Region","v":0},{"id":2,"name":"Hussain Ali","email":"hussain.ali@idcubesystems.com","designation":"Sales Manager- UAE,Oman&Kuwait","v":0},{"id":3,"name":"Mohemmad Abd El Rahman Elsayed","email":"mohammed.elsayed@idcubesystems.com","designation":"Regional Business Development Manager- KSA, Bahrain and EGYPT","v":0},{"id":4,"name":"Venkatesan","email":"venkatesan@idcubesystems.com","designation":"Director- Product Management & Marketing","v":0},{"id":5,"name":"Gautham N Vasudevan","email":"gautham@idcubesystems.com","designation":"VP- Channel Business and Consultant (India)","v":0},{"id":6,"name":"Dileep Arya","email":"dileep.arya@idcubesystems.com","designation":"National Business Development Manager- CRE Vertical","v":0},{"id":7,"name":"Parveen Arora","email":"parveen@idcubesystems.com","designation":"VP Sales India","v":0},{"id":8,"name":"Siddharth Choudhary","email":"siddharth.choudhary@idcubesystems.com","designation":"Regional Sales Manager Key Markets (Pune & Hyderbad)","v":0},{"id":9,"name":"Ravi Ranjan","email":"ravi@idcubesystems.com","designation":"Channel Sales Manager – North and East India","v":0},{"id":10,"name":"Naga Veena M R","email":"veena@idcubesystems.com","designation":"Sales Support Manager","v":0},{"id":11,"name":"Mugees Ahmed","email":"mugees@idcubesystems.com","designation":"Director- Business Development Middle East","v":0},{"id":12,"name":"P T Venkat Sravan kumar Reddy","email":"sravan@idcubesystems.com","designation":"Channel Sales Manager - South","v":0},{"id":13,"name":"Salman Mehboob Shaikh","email":"salman@idcubesystems.com","designation":"Channel Sales Manager - West","v":0},{"id":14,"name":"Mahesh Prakash Gunjikar","email":"mahesh.gunjikar@idcubesystems.com","designation":"Director- Enterprise Accounts India","v":0}],
- tpl:{"logo":"https://raw.githubusercontent.com/aakashkumar-cyber/Signet/main/assets/idcube-logo.png","banner":"https://raw.githubusercontent.com/aakashkumar-cyber/Signet/main/assets/intersec-2027-banner.png","link":"https://www.idcubesystems.com/in/en/","co":"IDCUBE","ph":"+917676110110","addr":"B-19, Sector 2, Noida, UP 201301, INDIA","web":"https://www.idcubesystems.com/in/en/","li":"https://www.linkedin.com/company/idcubesystem/posts/","fb":"","ig":"","x":"","col":"#f59a27","disc":"IMPORTANT: The contents of this email and any attachments are confidential. They are intended for the named recipient(s) only. If you have received this email by mistake, please notify the sender immediately and do not disclose the contents to anyone or make copies thereof."},ver:1,nid:15,tplv:2};
+ tpl:{"logo":"/assets/idcube-logo.png","banner":"/assets/intersec-2027-banner.png","link":"https://www.idcubesystems.com/in/en/","co":"IDCUBE","ph":"+917676110110","addr":"B-19, Sector 2, Noida, UP 201301, INDIA","web":"https://www.idcubesystems.com/in/en/","li":"https://www.linkedin.com/company/idcubesystem/posts/","fb":"","ig":"","x":"","col":"#f59a27","disc":"IMPORTANT: The contents of this email and any attachments are confidential. They are intended for the named recipient(s) only. If you have received this email by mistake, please notify the sender immediately and do not disclose the contents to anyone or make copies thereof."},ver:1,nid:15,tplv:2};
 let S=JSON.parse(localStorage.getItem(K)||'null')||def;
 function normalize(){if(S.tplv!==2){S.tpl={...def.tpl};S.tplv=2;S.ver=(S.ver||0)+1}}
 normalize();
@@ -193,13 +193,14 @@ const save=()=>{localStorage.setItem(K,JSON.stringify(S));if(API)fetch('/api/sta
 async function pushGmail(list){
   if(!API?.configured){toast('Gmail push is not configured on the server');return null}
   if(!list.length){toast('Nothing to push');return null}
-  if(/^data:/i.test(S.tpl.banner||'')||/^data:/i.test(S.tpl.logo||'')){alert('The banner or logo is an uploaded image, which Gmail cannot display.\n\nHost the banner image at a public https:// URL, paste it into "Banner image URL" in Signature Standard, and save.');return null}
+  if(notPublic(S.tpl.banner)||notPublic(S.tpl.logo)){alert('The logo or banner is not a public https:// URL (it is an upload or a local file), so Gmail cannot display it for recipients.\n\nHost both images at public https:// URLs, paste them into "Logo image URL" and "Banner image URL" in Signature Standard, and save.');return null}
   toast('Pushing '+list.length+' signature(s) to Gmail…');
   let j;try{const r=await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:list.map(e=>({email:e.email,html:sigHTML(e)}))})});j=await r.json();if(!r.ok)throw new Error(j.error)}catch(x){toast('Push failed: '+x.message);return null}
   let ok=0;for(const r of j.results){const e=S.emps.find(x=>x.email===r.email);if(!e)continue;if(r.ok){e.v=S.ver;delete e.err;ok++}else e.err=r.error}
   save();render();toast(ok+' updated in Gmail'+(ok<j.results.length?', '+(j.results.length-ok)+' failed (see Status)':''));return j.results}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeUrl=u=>/^(https?:|mailto:|data:image\/)/i.test(u)?u:'';
+const safeUrl=u=>/^(https?:|mailto:|data:image\/|\/assets\/)/i.test(u)?u:'';
+const notPublic=u=>u&&!/^https:\/\//i.test(u);
 const ini=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2200)}
 
@@ -214,14 +215,14 @@ $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 // signature builder
 function sigHTML(e,t=S.tpl){
   const u=safeUrl,G='#6b6b6b',web=u(t.web),logo=u(t.logo),bu=u(t.banner),bl=u(t.link);
-  const sep=` <span style="color:#222">&nbsp;&nbsp;|&nbsp;&nbsp;</span> `;
+  const sep=` <span style="color:#222;padding:0 5px">&nbsp;|&nbsp;</span> `;
   const l1=[`<a href="mailto:${esc(e.email)}" style="color:#37332f;text-decoration:none">${esc(e.email)}</a>`];
   if(e.mobile)l1.push(esc(e.mobile));
   if(web)l1.push(`<a href="${esc(web)}" style="color:#1a0dab;text-decoration:underline">${esc(web.replace(/^https?:\/\//,'').replace(/\/in\/en\/?$/,'').replace(/\/$/,''))}</a>`);
   const l2=[];if(t.addr)l2.push(esc(t.addr));if(t.ph)l2.push(esc(t.ph));
   const soc=[['li','#0a66c2','in','LinkedIn'],['fb','#3b5998','f','Facebook'],['ig','#d6249f','ig','Instagram'],['x','#000000','X','X']].filter(s=>u(t[s[0]])).map(s=>`<td style="padding-right:8px"><a href="${esc(u(t[s[0]]))}" title="${s[3]}" style="text-decoration:none"><table cellpadding="0" cellspacing="0" border="0"><tr><td width="26" height="26" align="center" bgcolor="${s[1]}" style="background:${s[1]};color:#fff;font:bold 14px Arial,sans-serif;width:26px;height:26px">${s[2]}</td></tr></table></a></td>`).join('');
   const logoImg=logo?`<a href="${esc(web||'#')}"><img src="${esc(logo)}" width="100" alt="${esc(t.co)}" style="display:block;border:0;width:100px;height:auto"></a>`:'';
-  return `<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#37332f;line-height:1.4;max-width:580px"><tr>`+
+  return `<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#37332f;line-height:1.4;max-width:620px"><tr>`+
    `<td valign="top" style="padding:0 20px 0 6px;width:100px">${logoImg}</td>`+
    `<td valign="top" style="border-left:1px solid #b9b9b9;padding:0 0 0 20px">`+
    `<div style="font-size:18px;font-weight:bold;color:${G}">${esc(e.name)}</div>`+
@@ -242,7 +243,7 @@ function render(){
   const p=S.emps.filter(pending).length;
   countTo('total',S.emps.length);countTo('pend',p);countTo('done',S.emps.length-p);$('#pendBadge').textContent=p;
   const dl=S.emps.filter(e=>!$('#onlyPend').checked||pending(e));
-  const bw=$('#banWarn'),isData=/^data:/i.test(S.tpl.banner||'')||/^data:/i.test(S.tpl.logo||'');bw.style.display=isData?'':'none';bw.textContent=isData?'⚠ The banner is an uploaded image. Gmail cannot show uploaded images — host the banner at a public https:// URL and paste it in Signature Standard before pushing.':'';
+  const bw=$('#banWarn'),isData=notPublic(S.tpl.banner)||notPublic(S.tpl.logo);bw.style.display=isData?'':'none';bw.textContent=isData?'⚠ Logo/banner are not public https:// URLs yet (local or uploaded). Preview is fine, but Gmail recipients would see broken images — put public URLs in Signature Standard before pushing.':'';
   $('#depList').innerHTML=dl.length?dl.map((e,i)=>`<div class="card" style="animation:rowin .5s ${i*.05}s both"><div class="row" style="align-items:center;margin-bottom:12px"><span class="av">${esc(ini(e.name))}</span><div class="f" style="min-width:220px"><b>${esc(e.name)}</b><div class="hint" style="margin:0">${esc(e.designation)} · ${esc(e.email)}</div></div><span class="pill ${pending(e)?'p':'u'}">${pending(e)?'Needs update':'Up to date'}</span>${API?.configured?`<button class="btn sm" onclick="pushOne(${e.id})">🚀 Push to ${esc(e.name.split(' ')[0])}</button>`:''}<button class="btn g sm" onclick="show(${e.id})">Copy</button>${pending(e)?`<button class="btn g sm" onclick="done(${e.id})">Mark updated</button>`:''}</div>${e.err?`<div class="hint" style="color:#c0392b;margin-bottom:8px">❌ ${esc(e.err)}</div>`:''}<div class="preview">${sigHTML(e)}</div></div>`).join(''):'<div class="card empty">🎉 All signatures are up to date.</div>';
 }
 function countTo(k,n){const el=$(`[data-c=${k}]`),from=+el.textContent||0;if(from===n)return;const t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/600);el.textContent=Math.round(from+(n-from)*p);if(p<1)requestAnimationFrame(f)})(t0)}

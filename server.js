@@ -62,6 +62,10 @@ http.createServer(async (req, res) => {
     const url = req.url.split('?')[0];
     if (req.method === 'GET' && (url === '/' || url === '/index.html'))
       return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), 'text/html; charset=utf-8');
+    if (req.method === 'GET' && url.startsWith('/assets/')) {
+      const f = path.join(__dirname, 'assets', path.basename(url));
+      if (fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' }); return res.end(fs.readFileSync(f)); }
+    }
     if (url === '/api/status') return send(res, 200, { configured: !!sa, domain: DOMAIN, serviceAccount: sa?.client_email || null });
     if (url === '/api/state' && req.method === 'GET')
       return send(res, 200, fs.existsSync(DATA) ? fs.readFileSync(DATA, 'utf8') : 'null');
