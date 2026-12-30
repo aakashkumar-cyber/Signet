@@ -61,7 +61,7 @@ http.createServer(async (req, res) => {
     if (!okAuth(req)) { res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="IDCUBE Signature Manager"' }); return res.end('Login required'); }
     const url = req.url.split('?')[0];
     if (req.method === 'GET' && (url === '/' || url === '/index.html'))
-      return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html; charset=utf-8');
+      return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), 'text/html; charset=utf-8');
     if (url === '/api/status') return send(res, 200, { configured: !!sa, domain: DOMAIN, serviceAccount: sa?.client_email || null });
     if (url === '/api/state' && req.method === 'GET')
       return send(res, 200, fs.existsSync(DATA) ? fs.readFileSync(DATA, 'utf8') : 'null');

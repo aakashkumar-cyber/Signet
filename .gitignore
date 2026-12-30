@@ -4,3 +4,5 @@ data.json
 service-account*.json
 credentials*.json
 node_modules/
+reflected-flux-*.json
+/*.png
