@@ -40,7 +40,7 @@ main{max-width:1200px;margin:0 auto;padding:30px 28px 80px}
 section{display:none}section.on{display:block;animation:fade .55s cubic-bezier(.2,.8,.2,1)}
 @keyframes fade{from{opacity:0;transform:translateY(24px)}}
 h1{font-size:28px;margin-bottom:4px}.sub{color:var(--mut);margin-bottom:24px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
 .stat{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:18px 22px;position:relative;overflow:hidden;transition:.3s}
 .stat:hover{transform:translateY(-4px);box-shadow:0 14px 30px -14px rgba(245,154,39,.5)}
 .stat::after{content:"";position:absolute;right:-20px;top:-20px;width:80px;height:80px;background:var(--or);opacity:.1;border-radius:50%}
@@ -63,6 +63,7 @@ tbody tr{animation:rowin .5s both;transition:background .2s}tbody tr:hover{backg
 @keyframes rowin{from{opacity:0;transform:translateX(-20px)}}
 .av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--or),#e8851a);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;margin-right:10px;vertical-align:middle}
 .pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px}
+.pill.x{background:#eee;color:#777}.pill.x::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:6px}
 .pill.p{background:#fff1e0;color:var(--warn)}.pill.u{background:#e3f6ec;color:var(--ok)}
 .pill.p::before,.pill.u::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:6px}
 .pill.p::before{animation:pulse 1.4s infinite}
@@ -110,6 +111,7 @@ td select,td input.inl{padding:6px 8px;font-size:13px;min-width:120px}
     <div class="stat"><b data-c="total">0</b><span>Employees</span></div>
     <div class="stat"><b data-c="pend">0</b><span>Signatures to update</span></div>
     <div class="stat"><b data-c="done">0</b><span>Signatures up to date</span></div>
+    <div class="stat"><b data-c="act">0</b><span>Active — updated via this app</span></div>
   </div>
   <div class="card">
     <form id="empForm" class="row">
@@ -184,9 +186,11 @@ td select,td input.inl{padding:6px 8px;font-size:13px;min-width:120px}
 <section id="dep">
   <h1>Signature Updates</h1><p class="sub">Final signature preview for every employee. Push to everyone at once, or to a single employee.</p>
   <div class="card" id="depBar" style="position:sticky;top:78px;z-index:5">
+    <div class="fbar"><div style="flex:3;min-width:260px"><label>Search</label><input id="dSearch" placeholder="🔍 Search name, email, employee ID, designation, department, location…"></div><div><label>Signature status</label><select id="dStat"><option value="">All employees</option><option value="active">Active — updated via this app</option><option value="pending">Needs update</option><option value="cleared">Signature deleted</option><option value="failed">Failed</option><option value="never">Not pushed yet</option></select></div></div>
     <div class="fbar"><div><label>Department</label><select id="dDept"></select></div><div><label>Location</label><select id="dLoc"></select></div><div><label>Country</label><select id="dCtry"></select></div><button class="btn g sm" id="dClr" style="margin-bottom:2px">Clear filters</button></div>
     <div class="row">
       <button class="btn" id="pushShown" style="display:none"></button>
+      <button class="btn d" id="delShown" style="display:none"></button>
       <button class="btn" id="pushAll">🚀 Push to all employees</button>
       <button class="btn g" id="markAll">✔ Mark all as updated</button>
       <button class="btn g" id="dlAll">⬇ Download all signatures</button>
@@ -216,14 +220,16 @@ function normalize(){if(!S.master)S.master=JSON.parse(JSON.stringify(def.master)
 normalize();
 let API=null; // server status when running via server.js
 const save=()=>{localStorage.setItem(K,JSON.stringify(S));if(API)fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)}).catch(()=>toast('Could not save to server'))};
-async function pushGmail(list){
+async function pushGmail(list,clear=false){
   if(!API?.configured){toast('Gmail push is not configured on the server');return null}
-  if(!list.length){toast('Nothing to push');return null}
-  if(notPublic(S.tpl.banner)||notPublic(S.tpl.logo)){alert('The logo or banner is not a public https:// URL (it is an upload or a local file), so Gmail cannot display it for recipients.\n\nHost both images at public https:// URLs, paste them into "Logo image URL" and "Banner image URL" in Signature Standard, and save.');return null}
-  toast('Pushing '+list.length+' signature(s) to Gmail…');
-  let j;try{const r=await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:list.map(e=>({email:e.email,html:sigHTML(e)}))})});j=await r.json();if(!r.ok)throw new Error(j.error)}catch(x){toast('Push failed: '+x.message);return null}
-  let ok=0;for(const r of j.results){const e=S.emps.find(x=>x.email===r.email);if(!e)continue;if(r.ok){e.v=S.ver;delete e.err;ok++}else e.err=r.error}
-  save();render();toast(ok+' updated in Gmail'+(ok<j.results.length?', '+(j.results.length-ok)+' failed (see Status)':''));return j.results}
+  if(!list.length){toast('Nothing to do');return null}
+  if(!clear&&(notPublic(S.tpl.banner)||notPublic(S.tpl.logo))){alert('The logo or banner is not a public https:// URL (it is an upload or a local file), so Gmail cannot display it for recipients.\n\nHost both images at public https:// URLs, paste them into "Logo image URL" and "Banner image URL" in Signature Standard, and save.');return null}
+  toast((clear?'Deleting ':'Pushing ')+list.length+' signature(s) in Gmail…');
+  let j;try{const r=await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:list.map(e=>({email:e.email,html:clear?'':sigHTML(e)}))})});j=await r.json();if(!r.ok)throw new Error(j.error)}catch(x){toast((clear?'Delete':'Push')+' failed: '+x.message);return null}
+  let ok=0;const now=new Date().toISOString();
+  for(const r of j.results){const e=S.emps.find(x=>x.email===r.email);if(!e)continue;
+    if(r.ok){delete e.err;ok++;e.pushedAt=now;if(clear){e.sigState='cleared';e.v=0}else{e.sigState='set';e.v=S.ver}}else e.err=r.error}
+  save();render();toast(ok+(clear?' signature(s) deleted':' updated in Gmail')+(ok<j.results.length?', '+(j.results.length-ok)+' failed (see card)':''));return j.results}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^(https?:|mailto:|data:image\/|\/assets\/)/i.test(u)?u:'';
 const notPublic=u=>u&&!/^https:\/\//i.test(u);
@@ -261,17 +267,18 @@ function sigHTML(e,t=S.tpl){
 
 // employees
 const pending=e=>e.v!==S.ver;
+const fmtT=iso=>{try{return new Date(iso).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}catch{return ''}};
+const stat=e=>e.sigState==='cleared'?['x','Signature deleted']:pending(e)?['p',e.sigState==='set'?'Outdated — needs update':'Needs update']:['u',e.sigState==='set'?'Active · updated via app':'Up to date'];
 function render(){
   fillFilters();renderMaster();
-  const q=$('#search').value.toLowerCase();
-  const list=S.emps.filter(e=>(e.name+e.email+e.designation).toLowerCase().includes(q)&&passF(e));
+  const list=S.emps.filter(passF);
   $('#empBody').innerHTML=list.length?list.map((e,i)=>`<tr style="animation-delay:${i*.04}s"><td><span class="av">${esc(ini(e.name))}</span>${esc(e.name)}${e.empId?`<div class="hint" style="margin:0 0 0 44px">ID ${esc(e.empId)}</div>`:''}</td><td>${esc(e.email)}</td><td>${esc(e.designation)}</td><td><input class="inl" list="deptList" value="${esc(e.department||'')}" onchange="setDept(${e.id},this.value)"></td><td><select onchange="setLoc(${e.id},this.value)">${locOpts(e.loc)}</select></td><td>${esc(ctryOf(e))||'—'}</td><td>${esc(e.mobile||'')}</td><td style="text-align:right;white-space:nowrap"><button class="btn g sm" onclick="edit(${e.id})">Edit</button> <button class="btn d sm" onclick="del(${e.id})">Delete</button></td></tr>`).join(''):'<tr><td colspan="8" class="empty">No employees match.</td></tr>';
   const p=S.emps.filter(pending).length;
-  countTo('total',S.emps.length);countTo('pend',p);countTo('done',S.emps.length-p);$('#pendBadge').textContent=p;
-  const dl=S.emps.filter(e=>passF(e)&&(!$('#onlyPend').checked||pending(e)));const act=F.dept||F.loc||F.ctry,shown=S.emps.filter(passF);const ps=$('#pushShown');ps.style.display=act&&API?.configured?'':'none';ps.textContent='🚀 Push to the '+shown.length+' shown';
+  countTo('total',S.emps.length);countTo('pend',p);countTo('done',S.emps.length-p);countTo('act',S.emps.filter(e=>e.sigState==='set').length);$('#pendBadge').textContent=p;
+  const dl=S.emps.filter(e=>passU(e)&&(!$('#onlyPend').checked||pending(e)));const act=F.dept||F.loc||F.ctry||F.q||F.stat,shown=S.emps.filter(passU);const ps=$('#pushShown');ps.style.display=act&&API?.configured?'':'none';ps.textContent='🚀 Push to the '+shown.length+' shown';const ds=$('#delShown');ds.style.display=act&&API?.configured?'':'none';ds.textContent='🗑 Delete signatures of the '+shown.length+' shown';$('#dStat').value=F.stat;
   const bw=$('#banWarn'),isData=notPublic(S.tpl.banner)||notPublic(S.tpl.logo);bw.style.display=isData?'':'none';bw.textContent=isData?'⚠ Logo/banner are not public https:// URLs yet (local or uploaded). Preview is fine, but Gmail recipients would see broken images — put public URLs in Signature Standard before pushing.':'';
   const pageN=window.__page||24,pageList=dl.slice(0,pageN);
-  $('#depList').innerHTML=(dl.length?pageList.map((e,i)=>`<div class="card" style="animation:rowin .5s ${i*.05}s both"><div class="row" style="align-items:center;margin-bottom:12px"><span class="av">${esc(ini(e.name))}</span><div class="f" style="min-width:220px"><b>${esc(e.name)}</b><div class="hint" style="margin:0">${esc(e.designation)} · ${esc(e.email)}${e.department||ctryOf(e)?'<br>'+esc([e.department,officeOf(e)?.name,ctryOf(e)].filter(Boolean).join(' · ')):''}</div></div><span class="pill ${pending(e)?'p':'u'}">${pending(e)?'Needs update':'Up to date'}</span>${API?.configured?`<button class="btn sm" onclick="pushOne(${e.id})">🚀 Push to ${esc(e.name.split(' ')[0])}</button>`:''}<button class="btn g sm" onclick="show(${e.id})">Copy</button>${pending(e)?`<button class="btn g sm" onclick="done(${e.id})">Mark updated</button>`:''}</div>${e.err?`<div class="hint" style="color:#c0392b;margin-bottom:8px">❌ ${esc(e.err)}</div>`:''}<div class="preview">${sigHTML(e)}</div></div>`).join(''):'<div class="card empty">No employees to show.</div>')+(dl.length>pageN?`<div class="empty" style="grid-column:1/-1"><button class="btn g" onclick="window.__page=(window.__page||24)+24;render()">Show more (${dl.length-pageN} remaining)</button></div>`:'');
+  $('#depList').innerHTML=(dl.length?pageList.map((e,i)=>`<div class="card" style="animation:rowin .5s ${i*.05}s both"><div class="row" style="align-items:center;margin-bottom:12px"><span class="av">${esc(ini(e.name))}</span><div class="f" style="min-width:220px"><b>${esc(e.name)}</b><div class="hint" style="margin:0">${esc(e.designation)} · ${esc(e.email)}${e.department||ctryOf(e)?'<br>'+esc([e.department,officeOf(e)?.name,ctryOf(e)].filter(Boolean).join(' · ')):''}${e.pushedAt?'<br><b>'+(e.sigState==='cleared'?'Signature deleted':'Updated')+' via app</b> · '+esc(fmtT(e.pushedAt)):''}</div></div><span class="pill ${stat(e)[0]}">${stat(e)[1]}</span>${API?.configured?`<button class="btn sm" onclick="pushOne(${e.id})">🚀 Push to ${esc(e.name.split(' ')[0])}</button>`:''}${API?.configured?`<button class="btn d sm" onclick="delSig(${e.id})">🗑 Delete signature</button>`:''}<button class="btn g sm" onclick="show(${e.id})">Copy</button>${pending(e)?`<button class="btn g sm" onclick="done(${e.id})">Mark updated</button>`:''}</div>${e.err?`<div class="hint" style="color:#c0392b;margin-bottom:8px">❌ ${esc(e.err)}</div>`:''}<div class="preview">${sigHTML(e)}</div></div>`).join(''):'<div class="card empty">No employees to show.</div>')+(dl.length>pageN?`<div class="empty" style="grid-column:1/-1"><button class="btn g" onclick="window.__page=(window.__page||24)+24;render()">Show more (${dl.length-pageN} remaining)</button></div>`:'');
 }
 
 // ---- Excel master import (server parses the .xlsx and merges into data)
@@ -285,11 +292,15 @@ $('#xlsFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';
       +(m.notInMaster.length?'\n\nIn the app but not in the file (kept): '+m.notInMaster.join(', '):''))}
   catch(x){alert('Import failed: '+x.message)}};
 // ---- filters
-const F={dept:'',loc:'',ctry:''};
+const F={dept:'',loc:'',ctry:'',q:'',stat:''};
 const officeOf=e=>(S.master?.offices||[]).find(o=>o.id===e.loc);
 const ctryOf=e=>officeOf(e)?.country||'';
 const fm=(val,x)=>!val||(val==='-'?!x:x===val);
-const passF=e=>fm(F.dept,e.department||'')&&fm(F.loc,e.loc?String(e.loc):'')&&fm(F.ctry,ctryOf(e));
+const hay=e=>[e.name,e.email,e.designation,e.department,e.empId,e.mobile,officeOf(e)?.name,ctryOf(e)].join(' ').toLowerCase();
+const matchQ=e=>{if(!F.q)return true;const h=hay(e);return F.q.split(/\s+/).every(t=>h.includes(t))};
+const passF=e=>fm(F.dept,e.department||'')&&fm(F.loc,e.loc?String(e.loc):'')&&fm(F.ctry,ctryOf(e))&&matchQ(e);
+const statOK=e=>!F.stat||({active:e.sigState==='set',pending:pending(e),cleared:e.sigState==='cleared',failed:!!e.err,never:!e.sigState})[F.stat];
+const passU=e=>passF(e)&&statOK(e);
 function opts(list,cur,all){return '<option value="">'+all+'</option>'+list.map(([v,l])=>'<option value="'+esc(v)+'"'+(String(cur)===String(v)?' selected':'')+'>'+esc(l)+'</option>').join('')+'<option value="-"'+(cur==='-'?' selected':'')+'>(not set)</option>'}
 function fillFilters(){
   const dep=[...new Set(S.emps.map(e=>e.department).filter(Boolean))].sort().map(d=>[d,d]);
@@ -301,12 +312,12 @@ function fillFilters(){
 }
 for(const p of['f','d']){
   $('#'+p+'Dept').onchange=e=>{window.__page=0;F.dept=e.target.value;render()};$('#'+p+'Loc').onchange=e=>{window.__page=0;F.loc=e.target.value;render()};$('#'+p+'Ctry').onchange=e=>{window.__page=0;F.ctry=e.target.value;render()};
-  $('#'+p+'Clr').onclick=()=>{F.dept=F.loc=F.ctry='';render()};
+  $('#'+p+'Clr').onclick=()=>{F.dept=F.loc=F.ctry=F.q=F.stat='';$('#search').value=$('#dSearch').value='';window.__page=0;render()};
 }
 const locOpts=cur=>'<option value="">— none —</option>'+S.master.offices.map(o=>'<option value="'+o.id+'"'+(cur===o.id?' selected':'')+'>'+esc(o.name)+'</option>').join('');
 window.setDept=(id,v)=>{S.emps.find(e=>e.id===id).department=v.trim();save();render()};
 window.setLoc=(id,v)=>{const e=S.emps.find(x=>x.id===id);e.loc=v?+v:undefined;e.v=0;save();render();toast('Location updated — signature needs refresh')};
-$('#pushShown').onclick=()=>{const l=S.emps.filter(passF);if(l.length&&confirm('Push the HR standard to the '+l.length+' employee(s) currently shown?\n\nThis overwrites their Gmail signatures.'))pushGmail(l)};
+$('#pushShown').onclick=()=>{const l=S.emps.filter(passU);if(l.length&&confirm('Push the HR standard to the '+l.length+' employee(s) currently shown?\n\nThis overwrites their Gmail signatures.'))pushGmail(l)};
 // ---- master (offices)
 function renderMaster(){
   $('#offBody').innerHTML=S.master.offices.map(o=>'<tr><td><b>'+esc(o.name)+'</b></td><td>'+esc(o.country)+'</td><td>'+(o.address?esc(o.address):'<span class="pill p">address missing</span>')+'</td><td>'+esc(o.phone||'')+'</td><td>'+S.emps.filter(e=>e.loc===o.id).length+'</td><td style="text-align:right;white-space:nowrap"><button class="btn g sm" onclick="editOff('+o.id+')">Edit</button> <button class="btn d sm" onclick="delOff('+o.id+')">Delete</button></td></tr>').join('')||'<tr><td colspan="6" class="empty">No locations yet.</td></tr>';
@@ -326,7 +337,12 @@ function resetForm(){$('#empForm').reset();$('#eid').value='';$('#eSave').textCo
 $('#eCancel').onclick=resetForm;
 window.edit=id=>{const e=S.emps.find(x=>x.id===id);$('#eid').value=id;$('#en').value=e.name;$('#ee').value=e.email;$('#ed').value=e.designation;$('#em').value=e.mobile||'';$('#edp').value=e.department||'';$('#el').value=e.loc||'';$('#eSave').textContent='💾 Save changes';$('#eCancel').style.display='';scrollTo({top:0,behavior:'smooth'});$('#en').focus()};
 window.del=id=>{if(confirm('Delete this employee?')){S.emps=S.emps.filter(e=>e.id!==id);save();render()}};
-$('#search').oninput=render;$('#onlyPend').onchange=render;
+const setQ=v=>{F.q=v.toLowerCase().trim();window.__page=0;render()};
+$('#search').oninput=e=>{$('#dSearch').value=e.target.value;setQ(e.target.value)};$('#dSearch').oninput=e=>{$('#search').value=e.target.value;setQ(e.target.value)};
+$('#dStat').onchange=e=>{F.stat=e.target.value;window.__page=0;render()};
+$('#delShown').onclick=()=>{const l=S.emps.filter(passU);if(l.length&&prompt('This DELETES the Gmail signature of '+l.length+' employee(s).\nType DELETE to confirm:')==='DELETE')pushGmail(l,true)};
+window.delSig=id=>{const e=S.emps.find(x=>x.id===id);if(confirm('Delete the Gmail signature of '+e.name+' ('+e.email+')?\n\nThey will have no signature until you push one again.'))pushGmail([e],true)};
+$('#onlyPend').onchange=render;
 // CSV
 const csvCell=s=>/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
 function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()}
