@@ -77,6 +77,9 @@ tbody tr{animation:rowin .5s both;transition:background .2s}tbody tr:hover{backg
 .toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,100px);background:var(--dk);color:#fff;padding:12px 22px;border-radius:12px;transition:.4s cubic-bezier(.3,1.4,.5,1);z-index:99}
 .toast.on{transform:translate(-50%,0)}
 .empty{text-align:center;color:var(--mut);padding:40px}
+#depList{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:20px;align-items:start}
+#depList .card{margin:0;height:100%}#depList .preview{zoom:.85;padding:14px}#depList .empty{grid-column:1/-1}
+@media(max-width:620px){#depList{grid-template-columns:1fr}}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}footer a{color:var(--or);text-decoration:none;font-weight:600}
 </style>
 </head>
