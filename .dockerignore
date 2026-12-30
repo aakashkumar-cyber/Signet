@@ -1,0 +1,11 @@
+.env
+.git
+data.json
+*.json.key
+reflected-flux-*.json
+service-account*.json
+credentials*.json
+employees.csv
+*.png
+README.md
+DEPLOY.md

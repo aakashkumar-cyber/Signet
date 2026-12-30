@@ -15,7 +15,8 @@ const PORT = +process.env.PORT || 8080;
 const PASS = process.env.ADMIN_PASSWORD || '';
 const DOMAIN = (process.env.ALLOWED_DOMAIN || 'idcubesystems.com').toLowerCase();
 const KEYFILE = path.resolve(__dirname, process.env.GOOGLE_SERVICE_ACCOUNT_FILE || './service-account.json');
-const DATA = path.join(__dirname, 'data.json');
+const DATA = path.join(process.env.DATA_DIR || __dirname, 'data.json');
+const HOST = process.env.HOST || (process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1');
 const SCOPE = 'https://www.googleapis.com/auth/gmail.settings.basic';
 
 let sa = null;
@@ -86,4 +87,4 @@ http.createServer(async (req, res) => {
     }
     send(res, 404, { error: 'not found' });
   } catch (e) { send(res, 500, { error: e.message }); }
-}).listen(PORT, '127.0.0.1', () => console.log(`IDCUBE Signature Manager: http://localhost:${PORT}  (Gmail push: ${sa ? 'configured' : 'NOT configured'})`));
+}).listen(PORT, HOST, () => console.log(`IDCUBE Signature Manager: http://localhost:${PORT}  (Gmail push: ${sa ? 'configured' : 'NOT configured'})`));

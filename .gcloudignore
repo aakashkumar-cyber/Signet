@@ -1,0 +1,8 @@
+.env
+.git
+data.json
+reflected-flux-*.json
+service-account*.json
+credentials*.json
+employees.csv
+/*.png
