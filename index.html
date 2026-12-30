@@ -103,7 +103,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}footer a{c
 <main>
 <!-- 1 EMPLOYEES -->
 <section id="emp" class="on">
-  <h1>Admin Dashboard</h1><p class="sub">Maintain the employee directory — name, email and designation.</p>
+  <h1>Admin Dashboard</h1><p class="sub">Maintain the employee directory — name, email, designation and mobile.</p>
   <div class="stats">
     <div class="stat"><b data-c="total">0</b><span>Employees</span></div>
     <div class="stat"><b data-c="pend">0</b><span>Signatures to update</span></div>
@@ -127,7 +127,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}footer a{c
       <input type="file" id="csvFile" accept=".csv" hidden>
     </div>
     <table><thead><tr><th>Employee</th><th>Email</th><th>Designation</th><th>Mobile</th><th></th></tr></thead><tbody id="empBody"></tbody></table>
-    <div class="hint">CSV columns: <code>name,email,designation</code> (header row optional)</div>
+    <div class="hint">CSV columns: <code>name,email,designation,mobile</code> (header row optional; existing employees are updated by email)</div>
   </div>
 </section>
 
@@ -263,8 +263,8 @@ $('#csvOut').onclick=()=>dl('idcube-employees.csv','name,email,designation,mobil
 $('#csvIn').onclick=()=>$('#csvFile').click();
 function parseCSV(t){const rows=[];let r=[''],q=false,row=[];r=[];let c='';for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'&&t[i+1]=='"'){c+='"';i++}else if(ch=='"')q=false;else c+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(c);c=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;row.push(c);c='';rows.push(row);row=[]}else c+=ch}if(c||row.length){row.push(c);rows.push(row)}return rows}
 $('#csvFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;let n=0;
-  for(const r of parseCSV(await f.text())){if(r.length<3||!/@/.test(r[1]||''))continue;const em=r[1].trim();if(S.emps.some(e=>e.email.toLowerCase()===em.toLowerCase()))continue;S.emps.push({id:S.nid++,name:r[0].trim(),email:em,designation:r[2].trim(),mobile:(r[3]||'').trim(),v:0});n++}
-  save();render();toast(n+' employees imported');ev.target.value=''};
+  for(const r of parseCSV(await f.text())){if(r.length<3||!/@/.test(r[1]||''))continue;const em=r[1].trim();const ex=S.emps.find(e=>e.email.toLowerCase()===em.toLowerCase());if(ex){const m=(r[3]||'').trim();if(m&&m!==ex.mobile){ex.mobile=m;ex.v=0;n++}continue}S.emps.push({id:S.nid++,name:r[0].trim(),email:em,designation:r[2].trim(),mobile:(r[3]||'').trim(),v:0});n++}
+  save();render();toast(n+' employees added/updated');ev.target.value=''};
 
 // template
 const T={logoUrl:'logo',banUrl:'banner',banLink:'link',co:'co',ph:'ph',addr:'addr',web:'web',li:'li',fb:'fb',ig:'ig',xx:'x',col:'col',disc:'disc'};
