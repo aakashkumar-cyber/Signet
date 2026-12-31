@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IDCUBE · Email Signature Manager</title>
+<title>Signet · Email Signature Manager</title>
 <style>
 :root{--or:#f59a27;--or2:#ffb653;--dk:#37332f;--bg:#faf8f5;--card:#fff;--ln:#ece6dd;--mut:#8a8178;--ok:#2e9e6a;--warn:#e0791a}
 *{box-sizing:border-box;margin:0}
@@ -87,6 +87,11 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}footer a{c
 .card{overflow-x:auto}
 .fbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}.fbar>div{min-width:150px;flex:1}.fbar select{padding:9px 10px}
 td select,td input.inl{padding:6px 8px;font-size:13px;min-width:120px}
+.brand{border-left:2px solid var(--ln);padding-left:16px;margin-left:-6px;line-height:1.1}
+.brand b{display:block;font-size:26px;letter-spacing:.5px;font-weight:700;background:linear-gradient(90deg,var(--or),#e8851a 50%,var(--or));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+.brand span{font-size:11px;color:var(--mut);letter-spacing:.6px;text-transform:uppercase}
+@keyframes shine{to{background-position:-200% 0}}
+.credit{margin-top:6px;font-size:13px;color:var(--dk)}.credit b{background:linear-gradient(90deg,var(--or),#e8851a);-webkit-background-clip:text;background-clip:text;color:transparent}
 </style>
 </head>
 <body>
@@ -94,7 +99,8 @@ td select,td input.inl{padding:6px 8px;font-size:13px;min-width:120px}
 
 <header>
   <a class="logo" href="https://www.idcubesystems.com/in/en/" target="_blank" rel="noopener" title="Visit IDCUBE website">
-    <img src="assets/idcube-logo-wide.png" alt="IDCUBE" class="mainlogo"><small>Email Signature Manager ↗</small></a>
+    <img src="assets/idcube-logo-wide.png" alt="IDCUBE" class="mainlogo"></a>
+  <div class="brand"><b>Signet</b><span>Email Signature Manager</span></div>
   <nav id="nav">
     <button data-t="emp" class="on">👥 Employees</button>
     <button data-t="mas">🏢 Master</button>
@@ -201,7 +207,7 @@ td select,td input.inl{padding:6px 8px;font-size:13px;min-width:120px}
   <div id="depList"></div>
 </section>
 </main>
-<footer>© IDCUBE · <a href="https://www.idcubesystems.com/in/en/" target="_blank" rel="noopener">www.idcubesystems.com</a></footer>
+<footer><div><b>Signet</b> · Email Signature Manager · © IDCUBE · <a href="https://www.idcubesystems.com/in/en/" target="_blank" rel="noopener">www.idcubesystems.com</a></div><div class="credit">Designed &amp; crafted by <b>CA Aakash Kasotia</b></div></footer>
 
 <div class="modal" id="modal"><div class="box"><div id="mBody" class="preview"></div>
   <div class="row" style="margin-top:16px"><button class="btn" id="mCopy">📋 Copy signature</button><button class="btn g" id="mDl">⬇ Download .html</button><button class="btn g" id="mDone">✔ Mark updated</button><button class="btn g" id="mClose" style="margin-left:auto">Close</button></div>

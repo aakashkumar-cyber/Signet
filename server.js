@@ -1,4 +1,4 @@
-// IDCUBE Signature Manager — zero-dependency Node server (Node 18+).
+// Signet (IDCUBE Email Signature Manager) — zero-dependency Node server (Node 18+).
 // Serves the dashboard, stores shared state in data.json, and pushes signatures
 // into Gmail via the Gmail API using a Google Workspace service account
 // with domain-wide delegation.
@@ -61,7 +61,7 @@ const okAuth = req => {
 
 http.createServer(async (req, res) => {
   try {
-    if (!okAuth(req)) { res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="IDCUBE Signature Manager"' }); return res.end('Login required'); }
+    if (!okAuth(req)) { res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Signet"' }); return res.end('Login required'); }
     const url = req.url.split('?')[0];
     if (req.method === 'GET' && (url === '/' || url === '/index.html'))
       return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), 'text/html; charset=utf-8');
@@ -96,4 +96,4 @@ http.createServer(async (req, res) => {
     }
     send(res, 404, { error: 'not found' });
   } catch (e) { send(res, 500, { error: e.message }); }
-}).listen(PORT, HOST, () => console.log(`IDCUBE Signature Manager: http://localhost:${PORT}  (Gmail push: ${sa ? 'configured' : 'NOT configured'})`));
+}).listen(PORT, HOST, () => console.log(`Signet: http://localhost:${PORT}  (Gmail push: ${sa ? 'configured' : 'NOT configured'})`));

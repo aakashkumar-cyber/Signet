@@ -1,4 +1,6 @@
-# IDCUBE Signature Manager
+# Signet — IDCUBE Email Signature Manager
+
+Designed & crafted by CA Aakash Kasotia.
 
 HR sets one signature standard; it is pushed to every employee's Gmail signature (Google Workspace).
 
