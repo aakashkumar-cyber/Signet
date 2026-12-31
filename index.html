@@ -85,6 +85,7 @@ tbody tr{animation:rowin .5s both;transition:background .2s}tbody tr:hover{backg
 footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}footer a{color:var(--or);text-decoration:none;font-weight:600}
 .logo{flex-direction:column;align-items:flex-start;gap:0}.mainlogo{height:46px;width:auto;display:block}.logo small{margin-top:0}
 .card{overflow-x:auto}
+#empBody td{padding:10px 8px;font-size:13.5px}
 .fbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}.fbar>div{min-width:150px;flex:1}.fbar select{padding:9px 10px}
 td select,td input.inl{padding:6px 8px;font-size:13px;min-width:120px}
 .brand{border-left:2px solid var(--ln);padding-left:16px;margin-left:-6px;line-height:1.1}
@@ -140,6 +141,7 @@ td select,td input.inl{padding:6px 8px;font-size:13px;min-width:120px}
       <input type="file" id="csvFile" accept=".csv" hidden>
     </div>
     <table><thead><tr><th>Employee</th><th>Email</th><th>Designation</th><th>Department</th><th>Location</th><th>Country</th><th>Mobile</th><th></th></tr></thead><tbody id="empBody"></tbody></table>
+    <div id="eMore" style="text-align:center;margin-top:14px"></div>
     <div class="hint">CSV columns: <code>name,email,designation,mobile,department,location</code> (location = office name from Master; header row optional; existing employees are updated by email)</div>
   </div>
 </section>
@@ -278,7 +280,9 @@ const stat=e=>e.sigState==='cleared'?['x','Signature deleted']:pending(e)?['p',e
 function render(){
   fillFilters();renderMaster();
   const list=S.emps.filter(passF);
-  $('#empBody').innerHTML=list.length?list.map((e,i)=>`<tr style="animation-delay:${i*.04}s"><td><span class="av">${esc(ini(e.name))}</span>${esc(e.name)}${e.empId?`<div class="hint" style="margin:0 0 0 44px">ID ${esc(e.empId)}</div>`:''}</td><td>${esc(e.email)}</td><td>${esc(e.designation)}</td><td><input class="inl" list="deptList" value="${esc(e.department||'')}" onchange="setDept(${e.id},this.value)"></td><td><select onchange="setLoc(${e.id},this.value)">${locOpts(e.loc)}</select></td><td>${esc(ctryOf(e))||'—'}</td><td>${esc(e.mobile||'')}</td><td style="text-align:right;white-space:nowrap"><button class="btn g sm" onclick="edit(${e.id})">Edit</button> <button class="btn d sm" onclick="del(${e.id})">Delete</button></td></tr>`).join(''):'<tr><td colspan="8" class="empty">No employees match.</td></tr>';
+  const en=window.__ePage||10;
+  $('#eMore').innerHTML=list.length?'<div class="hint" style="margin:0 0 8px">Showing '+Math.min(en,list.length)+' of '+list.length+' employees</div>'+(list.length>en?'<button class="btn" onclick="window.__ePage=(window.__ePage||10)+10;render()">⌄ See more ('+Math.min(10,list.length-en)+' more)</button> <button class="btn g" onclick="window.__ePage=100000;render()">Show all '+list.length+'</button>':(en>10?'<button class="btn g" onclick="window.__ePage=10;render()">⌃ Show less</button>':'')):'';
+  $('#empBody').innerHTML=list.length?list.slice(0,en).map((e,i)=>`<tr style="animation-delay:${i*.04}s"><td><span class="av">${esc(ini(e.name))}</span>${esc(e.name)}${e.empId?`<div class="hint" style="margin:0 0 0 44px">ID ${esc(e.empId)}</div>`:''}</td><td>${esc(e.email)}</td><td>${esc(e.designation)}</td><td><input class="inl" list="deptList" value="${esc(e.department||'')}" onchange="setDept(${e.id},this.value)"></td><td><select onchange="setLoc(${e.id},this.value)">${locOpts(e.loc)}</select></td><td>${esc(ctryOf(e))||'—'}</td><td>${esc(e.mobile||'')}</td><td style="text-align:right;white-space:nowrap"><button class="btn g sm" onclick="edit(${e.id})">Edit</button> <button class="btn d sm" onclick="del(${e.id})">Delete</button></td></tr>`).join(''):'<tr><td colspan="8" class="empty">No employees match.</td></tr>';
   const p=S.emps.filter(pending).length;
   countTo('total',S.emps.length);countTo('pend',p);countTo('done',S.emps.length-p);countTo('act',S.emps.filter(e=>e.sigState==='set').length);$('#pendBadge').textContent=p;
   const dl=S.emps.filter(e=>passU(e)&&(!$('#onlyPend').checked||pending(e)));const act=F.dept||F.loc||F.ctry||F.q||F.stat,shown=S.emps.filter(passU);const ps=$('#pushShown');ps.style.display=act&&API?.configured?'':'none';ps.textContent='🚀 Push to the '+shown.length+' shown';const ds=$('#delShown');ds.style.display=act&&API?.configured?'':'none';ds.textContent='🗑 Delete signatures of the '+shown.length+' shown';$('#dStat').value=F.stat;
@@ -317,8 +321,8 @@ function fillFilters(){
   const cur=$('#el').value;$('#el').innerHTML='<option value="">— none —</option>'+loc.map(l=>'<option value="'+l[0]+'">'+esc(l[1])+'</option>').join('');$('#el').value=cur;
 }
 for(const p of['f','d']){
-  $('#'+p+'Dept').onchange=e=>{window.__page=0;F.dept=e.target.value;render()};$('#'+p+'Loc').onchange=e=>{window.__page=0;F.loc=e.target.value;render()};$('#'+p+'Ctry').onchange=e=>{window.__page=0;F.ctry=e.target.value;render()};
-  $('#'+p+'Clr').onclick=()=>{F.dept=F.loc=F.ctry=F.q=F.stat='';$('#search').value=$('#dSearch').value='';window.__page=0;render()};
+  $('#'+p+'Dept').onchange=e=>{window.__page=0;window.__ePage=0;F.dept=e.target.value;render()};$('#'+p+'Loc').onchange=e=>{window.__page=0;window.__ePage=0;F.loc=e.target.value;render()};$('#'+p+'Ctry').onchange=e=>{window.__page=0;window.__ePage=0;F.ctry=e.target.value;render()};
+  $('#'+p+'Clr').onclick=()=>{F.dept=F.loc=F.ctry=F.q=F.stat='';$('#search').value=$('#dSearch').value='';window.__page=0;window.__ePage=0;render()};
 }
 const locOpts=cur=>'<option value="">— none —</option>'+S.master.offices.map(o=>'<option value="'+o.id+'"'+(cur===o.id?' selected':'')+'>'+esc(o.name)+'</option>').join('');
 window.setDept=(id,v)=>{S.emps.find(e=>e.id===id).department=v.trim();save();render()};
@@ -343,9 +347,9 @@ function resetForm(){$('#empForm').reset();$('#eid').value='';$('#eSave').textCo
 $('#eCancel').onclick=resetForm;
 window.edit=id=>{const e=S.emps.find(x=>x.id===id);$('#eid').value=id;$('#en').value=e.name;$('#ee').value=e.email;$('#ed').value=e.designation;$('#em').value=e.mobile||'';$('#edp').value=e.department||'';$('#el').value=e.loc||'';$('#eSave').textContent='💾 Save changes';$('#eCancel').style.display='';scrollTo({top:0,behavior:'smooth'});$('#en').focus()};
 window.del=id=>{if(confirm('Delete this employee?')){S.emps=S.emps.filter(e=>e.id!==id);save();render()}};
-const setQ=v=>{F.q=v.toLowerCase().trim();window.__page=0;render()};
+const setQ=v=>{F.q=v.toLowerCase().trim();window.__page=0;window.__ePage=0;render()};
 $('#search').oninput=e=>{$('#dSearch').value=e.target.value;setQ(e.target.value)};$('#dSearch').oninput=e=>{$('#search').value=e.target.value;setQ(e.target.value)};
-$('#dStat').onchange=e=>{F.stat=e.target.value;window.__page=0;render()};
+$('#dStat').onchange=e=>{F.stat=e.target.value;window.__page=0;window.__ePage=0;render()};
 $('#delShown').onclick=()=>{const l=S.emps.filter(passU);if(l.length&&prompt('This DELETES the Gmail signature of '+l.length+' employee(s).\nType DELETE to confirm:')==='DELETE')pushGmail(l,true)};
 window.delSig=id=>{const e=S.emps.find(x=>x.id===id);if(confirm('Delete the Gmail signature of '+e.name+' ('+e.email+')?\n\nThey will have no signature until you push one again.'))pushGmail([e],true)};
 $('#onlyPend').onchange=render;
