@@ -88,7 +88,8 @@ function parseMaster(buf) {
   const emps = raw.map(r => ({
     empId: r[cols.empId] || '', name: r[cols.name].replace(/\s+/g, ' ').trim(), email: r[cols.email].trim().toLowerCase(),
     designation: (r[cols.designation] || '').replace(/\s+/g, ' ').trim(), department: depName(r[cols.department] || ''),
-    location: (r[cols.location] || '').trim(), country: (r[cols.country] || '').trim(), mobile: phone(r[cols.mobile])
+    location: (r[cols.location] || '').trim(), country: (r[cols.country] || '').trim(), mobile: phone(r[cols.mobile]),
+    address: (r[cols.address] || '').replace(/\s+/g, ' ').trim(), ophone: officePhone(r[cols.officePhone])
   }));
   const offices = []; const byLoc = {};
   raw.forEach(r => { const l = (r[cols.location] || '').trim(); if (l) (byLoc[l] ||= []).push(r) });
@@ -98,6 +99,12 @@ function parseMaster(buf) {
 }
 
 // ---------- merge into app state ----------
+// Per-employee address/phone overrides coming from the Excel row (only when it differs from the location's office details)
+function excelOverride(rowVal, officeVal, cur) {
+  rowVal = rowVal || ''; officeVal = officeVal || '';
+  if (rowVal === officeVal) return cur;                 // same as office: keep whatever the app has
+  return rowVal;                                        // '' = explicitly no line; otherwise a custom value
+}
 function mergeMaster(S, parsed) {
   S.emps ||= []; S.master ||= { nid: 1, offices: [] };
   S.master.nid = Math.max(S.master.nid || 1, ...S.master.offices.map(o => o.id + 1), 1);
@@ -119,13 +126,22 @@ function mergeMaster(S, parsed) {
     seen.add(p.email);
     const off = S.master.offices.find(o => o.name.toLowerCase() === p.location.toLowerCase());
     let e = S.emps.find(x => x.email.toLowerCase() === p.email);
-    if (!e) { S.emps.push({ id: S.nid++, name: p.name, email: p.email, designation: p.designation, mobile: p.mobile, department: p.department, empId: p.empId, loc: off?.id, v: 0 }); sum.added++; continue; }
+    if (!e) {
+      const ne = { id: S.nid++, name: p.name, email: p.email, designation: p.designation, mobile: p.mobile, department: p.department, empId: p.empId, loc: off?.id, v: 0 };
+      if (off) { const a = excelOverride(p.address, off.address, undefined), ph = excelOverride(p.ophone, off.phone, undefined); if (a !== undefined) ne.address = a; if (ph !== undefined) ne.ophone = ph; }
+      S.emps.push(ne); sum.added++; continue;
+    }
     let sig = false;
     if (p.name && p.name !== e.name) { e.name = p.name; sig = true; }
     if (p.designation && p.designation !== e.designation) { e.designation = p.designation; sig = true; }
     if (p.mobile !== (e.mobile || '') && (p.mobile || e.mobile)) { e.mobile = p.mobile; sig = true; }
     if (off && off.id !== e.loc) { e.loc = off.id; sig = true; }
     if (changedOffices.has(e.loc)) sig = true;
+    if (off && off.id === e.loc) {
+      const a = excelOverride(p.address, off.address, e.address), ph = excelOverride(p.ophone, off.phone, e.ophone);
+      if (a !== e.address) { e.address = a; sig = true; }
+      if (ph !== e.ophone) { e.ophone = ph; sig = true; }
+    }
     let meta = false;
     if (p.department && p.department !== e.department) { e.department = p.department; meta = true; }
     if (p.empId && p.empId !== e.empId) { e.empId = p.empId; meta = true; }

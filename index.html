@@ -263,7 +263,7 @@ function sigHTML(e,t=S.tpl){
   const l1=[`<a href="mailto:${esc(e.email)}" style="color:#37332f;text-decoration:none">${esc(e.email)}</a>`];
   if(e.mobile)l1.push(esc(e.mobile));
   if(web)l1.push(`<a href="${esc(web)}" style="color:#1a0dab;text-decoration:underline">${esc(web.replace(/^https?:\/\//,'').replace(/\/in\/en\/?$/,'').replace(/\/$/,''))}</a>`);
-  const o=officeOf(e),addr=e.address||(o?o.address:t.addr),ph=e.ophone||(o?o.phone:t.ph);const l2=[];if(addr)l2.push(esc(addr));if(ph)l2.push(esc(ph));
+  const o=officeOf(e),addr=e.address!==undefined?e.address:(o?o.address:t.addr),ph=e.ophone!==undefined?e.ophone:(o?o.phone:t.ph);const l2=[];if(addr)l2.push(esc(addr));if(ph)l2.push(esc(ph));
   const soc=[['li','#0a66c2','in','LinkedIn'],['fb','#3b5998','f','Facebook'],['ig','#d6249f','ig','Instagram'],['x','#000000','X','X']].filter(s=>u(t[s[0]])).map(s=>`<td style="padding-right:8px"><a href="${esc(u(t[s[0]]))}" title="${s[3]}" style="text-decoration:none"><table cellpadding="0" cellspacing="0" border="0"><tr><td width="26" height="26" align="center" bgcolor="${s[1]}" style="background:${s[1]};color:#fff;font:bold 14px Arial,sans-serif;width:26px;height:26px;line-height:26px;vertical-align:middle">${s[2]}</td></tr></table></a></td>`).join('');
   const logoImg=logo?`<a href="${esc(web||'#')}"><img src="${esc(logo)}" width="100" alt="${esc(t.co)}" style="display:block;border:0;width:100px;height:auto"></a>`:'';
   return `<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#37332f;line-height:1.4;max-width:620px"><tr>`+
@@ -347,8 +347,8 @@ $('#oCancel').onclick=resetOff;
 window.editOff=id=>{const o=S.master.offices.find(x=>x.id===id);$('#oid').value=id;$('#on').value=o.name;$('#oc').value=o.country;$('#oa').value=o.address;$('#op').value=o.phone||'';$('#oSave').textContent='💾 Save changes';$('#oCancel').style.display='';$('#on').focus()};
 window.delOff=id=>{const n=S.emps.filter(e=>e.loc===id).length;if(confirm('Delete this location?'+(n?'\n'+n+' employee(s) will become “no location”.':''))){S.master.offices=S.master.offices.filter(o=>o.id!==id);S.emps.forEach(e=>{if(e.loc===id){e.loc=undefined;e.v=0}});save();render()}};
 function empRow(e,i){
-  const ed=window.__editId===e.id,o=officeOf(e),da=(o?o.address:S.tpl.addr)||'',dp=(o?o.phone:S.tpl.ph)||'',adr=e.address||da,ph=e.ophone||dp;
-  const cust=f=>f?' <span class="pill p" style="font-size:10px;padding:1px 7px">custom</span>':'';
+  const ed=window.__editId===e.id,o=officeOf(e),da=(o?o.address:S.tpl.addr)||'',dp=(o?o.phone:S.tpl.ph)||'',adr=e.address!==undefined?e.address:da,ph=e.ophone!==undefined?e.ophone:dp;
+  const cust=f=>f!==undefined?' <span class="pill p" style="font-size:10px;padding:1px 7px">'+(f===''?'none':'custom')+'</span>':'';
   const row=`<tr class="${ed?'editing':''}" style="animation-delay:${i*.04}s"><td><span class="av">${esc(ini(e.name))}</span>${esc(e.name)}${e.empId?`<div class="hint" style="margin:0 0 0 44px">ID ${esc(e.empId)}</div>`:''}</td><td>${esc(e.email)}</td><td>${esc(e.designation)}</td>`+
   `<td><input class="inl" list="deptList" value="${esc(e.department||'')}" onchange="setDept(${e.id},this.value)"></td><td><select onchange="setLoc(${e.id},this.value)">${locOpts(e.loc)}</select></td><td>${esc(ctryOf(e))||'—'}</td>`+
   `<td><div class="cellt">${esc(adr)||'—'}${cust(e.address)}</div></td><td><div class="cellt">${esc(ph)||'—'}${cust(e.ophone)}</div></td><td>${esc(e.mobile||'')}</td>`+
@@ -357,14 +357,14 @@ function empRow(e,i){
   return row+`<tr class="editrow"><td colspan="10"><div class="eform">
     <div><label>Designation</label><input id="x_d${e.id}" value="${esc(e.designation)}"></div>
     <div><label>Mobile</label><input id="x_m${e.id}" value="${esc(e.mobile||'')}"></div>
-    <div style="flex:2;min-width:260px"><label>Address (appears in the signature)</label><textarea id="x_a${e.id}" rows="2" style="min-height:60px">${esc(adr)}</textarea><div class="hint" style="margin:2px 0 0">Location default: ${esc(da)||'—'}</div></div>
-    <div><label>Office phone</label><input id="x_p${e.id}" value="${esc(ph)}"><div class="hint" style="margin:2px 0 0">Location default: ${esc(dp)||'—'}</div></div>
+    <div style="flex:2;min-width:260px"><label>Address (appears in the signature)</label><textarea id="x_a${e.id}" rows="2" style="min-height:60px">${esc(adr)}</textarea><div class="hint" style="margin:2px 0 0">Location default: ${esc(da)||'—'} · clear the box to show <b>no address line</b></div></div>
+    <div><label>Office phone</label><input id="x_p${e.id}" value="${esc(ph)}"><div class="hint" style="margin:2px 0 0">Location default: ${esc(dp)||'—'} · clear to show none</div></div>
     <div class="eact"><button class="btn sm" onclick="saveEdit(${e.id})">💾 Save</button> <button class="btn g sm" onclick="cancelEdit()">Cancel</button></div></div></td></tr>`}
 window.startEdit=id=>{window.__editId=id;render()};
 window.cancelEdit=()=>{window.__editId=null;render()};
 window.saveEdit=id=>{const e=S.emps.find(x=>x.id===id),o=officeOf(e),da=(o?o.address:S.tpl.addr)||'',dp=(o?o.phone:S.tpl.ph)||'';
   const d=$('#x_d'+id).value.trim(),m=$('#x_m'+id).value.trim(),a=$('#x_a'+id).value.trim().replace(/\s*\n\s*/g,', '),p=$('#x_p'+id).value.trim();
-  const na=a===da||!a?undefined:a,np=p===dp||!p?undefined:p;let ch=false;
+  const na=a===da?undefined:a,np=p===dp?undefined:p;let ch=false;
   if(d&&d!==e.designation){e.designation=d;ch=true}
   if(m!==(e.mobile||'')){e.mobile=m;ch=true}
   if(na!==e.address){e.address=na;ch=true}
