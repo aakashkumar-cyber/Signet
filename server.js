@@ -85,6 +85,7 @@ http.createServer(async (req, res) => {
     if (url === '/api/push' && req.method === 'POST') {
       if (!sa) return send(res, 400, { error: 'Google service account not configured on the server (see README).' });
       const { items } = JSON.parse(await readBody(req)); // [{email, html}]
+      if ((items || []).length > 25) return send(res, 400, { error: 'Safety limit: at most 25 signatures per request. Push employees individually or in small groups.' });
       const results = [];
       for (const { email, html } of items || []) {
         const e = String(email || '').toLowerCase();

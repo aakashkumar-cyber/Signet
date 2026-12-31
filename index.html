@@ -197,14 +197,13 @@ td select,td input.inl,td textarea.inl{padding:6px 8px;font-size:13px;min-width:
 
 <!-- 3 DEPLOY -->
 <section id="dep">
-  <h1>Signature Updates</h1><p class="sub">Final signature preview for every employee. Push to everyone at once, or to a single employee.</p>
+  <h1>Signature Updates</h1><p class="sub">Final signature preview for every employee. Nothing is sent to Gmail until you click Push on an employee (or a small filtered group of up to 25).</p>
   <div class="card" id="depBar">
     <div class="fbar"><div style="flex:3;min-width:260px"><label>Search</label><input id="dSearch" placeholder="🔍 Search name, email, employee ID, designation, department, location…"></div><div><label>Signature status</label><select id="dStat"><option value="">All employees</option><option value="active">Active — updated via this app</option><option value="pending">Needs update</option><option value="cleared">Signature deleted</option><option value="failed">Failed</option><option value="never">Not pushed yet</option></select></div></div>
     <div class="fbar"><div><label>Department</label><select id="dDept"></select></div><div><label>Location</label><select id="dLoc"></select></div><div><label>Country</label><select id="dCtry"></select></div><button class="btn g sm" id="dClr" style="margin-bottom:2px">Clear filters</button></div>
     <div class="row">
       <button class="btn" id="pushShown" style="display:none"></button>
       <button class="btn d" id="delShown" style="display:none"></button>
-      <button class="btn" id="pushAll">🚀 Push to all employees</button>
       <button class="btn g" id="markAll">✔ Mark all as updated</button>
       <button class="btn g" id="dlAll">⬇ Download all signatures</button>
       <label style="margin:0 0 0 auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="onlyPend" style="width:auto"> Show pending only</label>
@@ -334,7 +333,8 @@ window.setDept=(id,v)=>{S.emps.find(e=>e.id===id).department=v.trim();save();ren
 window.setAddr=(id,v)=>{const e=S.emps.find(x=>x.id===id);v=v.trim();if((e.address||'')===v)return;e.address=v||undefined;e.v=0;save();render();toast(v?'Address saved for '+e.name+' — signature needs refresh':'Address reset to the location default')};
 window.setOPhone=(id,v)=>{const e=S.emps.find(x=>x.id===id);v=v.trim();if((e.ophone||'')===v)return;e.ophone=v||undefined;e.v=0;save();render();toast(v?'Office phone saved for '+e.name+' — signature needs refresh':'Office phone reset to the location default')};
 window.setLoc=(id,v)=>{const e=S.emps.find(x=>x.id===id);e.loc=v?+v:undefined;e.v=0;save();render();toast('Location updated — signature needs refresh')};
-$('#pushShown').onclick=()=>{const l=S.emps.filter(passU);if(l.length&&confirm('Push the HR standard to the '+l.length+' employee(s) currently shown?\n\nThis overwrites their Gmail signatures.'))pushGmail(l)};
+const BULK_MAX=25;
+$('#pushShown').onclick=()=>{const l=S.emps.filter(passU);if(l.length>BULK_MAX||l.length===S.emps.length)return alert('Bulk push is limited to '+BULK_MAX+' employees at a time and never to everyone. Narrow the filters/search, or push employees one by one.');if(l.length&&confirm('Push the HR standard to the '+l.length+' employee(s) currently shown?\n\nThis overwrites their Gmail signatures.'))pushGmail(l)};
 // ---- master (offices)
 function renderMaster(){
   $('#offBody').innerHTML=S.master.offices.map(o=>'<tr><td><b>'+esc(o.name)+'</b></td><td>'+esc(o.country)+'</td><td>'+(o.address?esc(o.address):'<span class="pill p">address missing</span>')+'</td><td>'+esc(o.phone||'')+'</td><td>'+S.emps.filter(e=>e.loc===o.id).length+'</td><td style="text-align:right;white-space:nowrap"><button class="btn g sm" onclick="editOff('+o.id+')">Edit</button> <button class="btn d sm" onclick="delOff('+o.id+')">Delete</button></td></tr>').join('')||'<tr><td colspan="6" class="empty">No locations yet.</td></tr>';
@@ -381,7 +381,7 @@ window.del=id=>{if(confirm('Delete this employee?')){S.emps=S.emps.filter(e=>e.i
 const setQ=v=>{F.q=v.toLowerCase().trim();window.__page=0;window.__ePage=0;render()};
 $('#search').oninput=e=>{$('#dSearch').value=e.target.value;setQ(e.target.value)};$('#dSearch').oninput=e=>{$('#search').value=e.target.value;setQ(e.target.value)};
 $('#dStat').onchange=e=>{F.stat=e.target.value;window.__page=0;window.__ePage=0;render()};
-$('#delShown').onclick=()=>{const l=S.emps.filter(passU);if(l.length&&prompt('This DELETES the Gmail signature of '+l.length+' employee(s).\nType DELETE to confirm:')==='DELETE')pushGmail(l,true)};
+$('#delShown').onclick=()=>{const l=S.emps.filter(passU);if(l.length>BULK_MAX||l.length===S.emps.length)return alert('Bulk delete is limited to '+BULK_MAX+' employees at a time and never to everyone. Narrow the filters/search, or delete employees one by one.');if(l.length&&prompt('This DELETES the Gmail signature of '+l.length+' employee(s).\nType DELETE to confirm:')==='DELETE')pushGmail(l,true)};
 window.delSig=id=>{const e=S.emps.find(x=>x.id===id);if(confirm('Delete the Gmail signature of '+e.name+' ('+e.email+')?\n\nThey will have no signature until you push one again.'))pushGmail([e],true)};
 $('#onlyPend').onchange=render;
 // CSV
@@ -405,13 +405,12 @@ function uploader(file,target,maxW){$(file).onchange=ev=>{const f=ev.target.file
     $(target).value=c.toDataURL(f.type==='image/jpeg'?'image/jpeg':'image/png',.9);pv();toast('Image loaded — preview updated (host it at a public URL before pushing)')};im.src=r.result};r.readAsDataURL(f);ev.target.value=''}}
 uploader('#banFile','#banUrl',1200);uploader('#logoFile','#logoUrl',500);
 $('#banClear').onclick=()=>{$('#banUrl').value='';pv()};
-$('#tplSave').onclick=()=>{S.tpl=draft();S.ver++;try{save()}catch{return toast('Storage full — use a banner URL instead of upload')}render();go('dep');if(API?.configured){if(confirm('Standard saved. Push it now to the Gmail signature of all '+S.emps.length+' employees?\n\nThis overwrites their current signatures.'))pushGmail(S.emps)}else toast('Standard saved — '+S.emps.length+' signatures need updating')};
+$('#tplSave').onclick=()=>{S.tpl=draft();S.ver++;try{save()}catch{return toast('Storage full — use a banner URL instead of upload')}render();go('dep');toast('Standard saved — '+S.emps.length+' signatures show “Needs update”. Nothing was sent to Gmail: push each employee from here when you are ready.')};
 
 // deploy
 let cur=null;
 window.show=id=>{cur=S.emps.find(e=>e.id===id);$('#mBody').innerHTML=sigHTML(cur);$('#modal').classList.add('on')};
 window.pushOne=id=>{const e=S.emps.find(x=>x.id===id);if(confirm('Push the signature to '+e.name+' ('+e.email+')?\nThis overwrites their current Gmail signature.'))pushGmail([e])};
-$('#pushAll').onclick=()=>{if(S.emps.length&&confirm('Push the HR standard to ALL '+S.emps.length+' employees?\n\nThis overwrites their current Gmail signatures.'))pushGmail(S.emps)};
 window.done=id=>{S.emps.find(e=>e.id===id).v=S.ver;save();render();toast('Marked as updated')};
 $('#mClose').onclick=()=>$('#modal').classList.remove('on');$('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')};
 $('#mDone').onclick=()=>{done(cur.id);$('#modal').classList.remove('on')};
@@ -424,7 +423,6 @@ $('#dlAll').onclick=()=>dl('idcube-all-signatures.html','<!DOCTYPE html><meta ch
     API=await (await fetch('/api/status')).json();
     const st=await (await fetch('/api/state')).json();
     if(st&&st.emps){S=st;normalize();save()}else save();
-    if(!API.configured)$('#pushAll').style.display='none';
     if(!API.configured)$('#depBar').insertAdjacentHTML('beforebegin','<div class="card" style="border-color:#f5c07a;background:#fff8ef">⚠ Gmail push is not configured on the server yet — see README (service account). Until then, use Preview &amp; copy.</div>');
   }catch{API=null}
   render();
