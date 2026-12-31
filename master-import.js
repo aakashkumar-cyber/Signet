@@ -136,6 +136,7 @@ function mergeMaster(S, parsed) {
     if (p.designation && p.designation !== e.designation) { e.designation = p.designation; sig = true; }
     if (p.mobile !== (e.mobile || '') && (p.mobile || e.mobile)) { e.mobile = p.mobile; sig = true; }
     if (off && off.id !== e.loc) { e.loc = off.id; sig = true; }
+    else if (!p.location && e.loc !== undefined) { e.loc = undefined; sig = true; }   // location cleared in the Excel
     if (changedOffices.has(e.loc)) sig = true;
     if (off && off.id === e.loc) {
       const a = excelOverride(p.address, off.address, e.address), ph = excelOverride(p.ophone, off.phone, e.ophone);
