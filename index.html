@@ -87,6 +87,10 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}footer a{c
 .card{overflow-x:auto}
 #empBody td{padding:10px 8px;font-size:13.5px}
 .inl.ovr{border-color:var(--or);background:#fff8ef}textarea.inl.adr{min-width:240px;min-height:0;resize:vertical;font:inherit;font-size:13px}
+.cellt{max-width:260px;font-size:13px;line-height:1.35;color:#555}
+td.act{position:sticky;right:0;background:#fff;box-shadow:-10px 0 12px -10px rgba(0,0,0,.18)}tbody tr:hover td.act{background:#fff8ef}tr.editing,tr.editing td.act{background:#fff8ef}
+.editrow td{background:#fff8ef;padding:14px 12px!important;border-bottom:2px solid var(--or)!important}.editrow:hover{background:#fff8ef!important}
+.eform{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;max-width:1100px}.eform>div{flex:1;min-width:170px}.eform .eact{flex:0 0 auto;min-width:0;align-self:flex-end;white-space:nowrap}
 .fbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}.fbar>div{min-width:150px;flex:1}.fbar select{padding:9px 10px}
 td select,td input.inl,td textarea.inl{padding:6px 8px;font-size:13px;min-width:120px}
 .brand{border-left:2px solid var(--ln);padding-left:16px;margin-left:-6px;line-height:1.1}
@@ -141,7 +145,7 @@ td select,td input.inl,td textarea.inl{padding:6px 8px;font-size:13px;min-width:
       <button class="btn" id="xlsIn">📊 Import Employee Master (Excel)</button><input type="file" id="xlsFile" accept=".xlsx" hidden><button class="btn g" id="csvIn">⬆ Import CSV</button><button class="btn g" id="csvOut">⬇ Export CSV</button>
       <input type="file" id="csvFile" accept=".csv" hidden>
     </div>
-    <table><thead><tr><th>Employee</th><th>Email</th><th>Designation</th><th>Department</th><th>Location</th><th>Country</th><th>Address (editable)</th><th>Office phone (editable)</th><th>Mobile</th><th></th></tr></thead><tbody id="empBody"></tbody></table>
+    <table><thead><tr><th>Employee</th><th>Email</th><th>Designation</th><th>Department</th><th>Location</th><th>Country</th><th>Address</th><th>Office phone</th><th>Mobile</th><th></th></tr></thead><tbody id="empBody"></tbody></table>
     <div id="eMore" style="text-align:center;margin-top:14px"></div>
     <div class="hint">CSV columns: <code>name,email,designation,mobile,department,location</code> (location = office name from Master; header row optional; existing employees are updated by email)</div>
   </div>
@@ -283,7 +287,7 @@ function render(){
   const list=S.emps.filter(passF);
   const en=window.__ePage||10;
   $('#eMore').innerHTML=list.length?'<div class="hint" style="margin:0 0 8px">Showing '+Math.min(en,list.length)+' of '+list.length+' employees</div>'+(list.length>en?'<button class="btn" onclick="window.__ePage=(window.__ePage||10)+10;render()">⌄ See more ('+Math.min(10,list.length-en)+' more)</button> <button class="btn g" onclick="window.__ePage=100000;render()">Show all '+list.length+'</button>':(en>10?'<button class="btn g" onclick="window.__ePage=10;render()">⌃ Show less</button>':'')):'';
-  $('#empBody').innerHTML=list.length?list.slice(0,en).map((e,i)=>`<tr style="animation-delay:${i*.04}s"><td><span class="av">${esc(ini(e.name))}</span>${esc(e.name)}${e.empId?`<div class="hint" style="margin:0 0 0 44px">ID ${esc(e.empId)}</div>`:''}</td><td>${esc(e.email)}</td><td>${esc(e.designation)}</td><td><input class="inl" list="deptList" value="${esc(e.department||'')}" onchange="setDept(${e.id},this.value)"></td><td><select onchange="setLoc(${e.id},this.value)">${locOpts(e.loc)}</select></td><td>${esc(ctryOf(e))||'—'}</td><td><textarea class="inl adr${e.address?' ovr':''}" rows="2" placeholder="${esc((officeOf(e)?officeOf(e).address:S.tpl.addr)||'')}" onchange="setAddr(${e.id},this.value)">${esc(e.address||'')}</textarea></td><td><input class="inl${e.ophone?' ovr':''}" placeholder="${esc((officeOf(e)?officeOf(e).phone:S.tpl.ph)||'')}" value="${esc(e.ophone||'')}" onchange="setOPhone(${e.id},this.value)"></td><td>${esc(e.mobile||'')}</td><td style="text-align:right;white-space:nowrap"><button class="btn g sm" onclick="edit(${e.id})">Edit</button> <button class="btn d sm" onclick="del(${e.id})">Delete</button></td></tr>`).join(''):'<tr><td colspan="10" class="empty">No employees match.</td></tr>';
+  $('#empBody').innerHTML=list.length?list.slice(0,en).map(empRow).join(''):'<tr><td colspan="10" class="empty">No employees match.</td></tr>';
   const p=S.emps.filter(pending).length;
   countTo('total',S.emps.length);countTo('pend',p);countTo('done',S.emps.length-p);countTo('act',S.emps.filter(e=>e.sigState==='set').length);$('#pendBadge').textContent=p;
   const dl=S.emps.filter(e=>passU(e)&&(!$('#onlyPend').checked||pending(e)));const act=F.dept||F.loc||F.ctry||F.q||F.stat,shown=S.emps.filter(passU);const ps=$('#pushShown');ps.style.display=act&&API?.configured?'':'none';ps.textContent='🚀 Push to the '+shown.length+' shown';const ds=$('#delShown');ds.style.display=act&&API?.configured?'':'none';ds.textContent='🗑 Delete signatures of the '+shown.length+' shown';$('#dStat').value=F.stat;
@@ -342,6 +346,30 @@ function resetOff(){$('#offForm').reset();$('#oid').value='';$('#oSave').textCon
 $('#oCancel').onclick=resetOff;
 window.editOff=id=>{const o=S.master.offices.find(x=>x.id===id);$('#oid').value=id;$('#on').value=o.name;$('#oc').value=o.country;$('#oa').value=o.address;$('#op').value=o.phone||'';$('#oSave').textContent='💾 Save changes';$('#oCancel').style.display='';$('#on').focus()};
 window.delOff=id=>{const n=S.emps.filter(e=>e.loc===id).length;if(confirm('Delete this location?'+(n?'\n'+n+' employee(s) will become “no location”.':''))){S.master.offices=S.master.offices.filter(o=>o.id!==id);S.emps.forEach(e=>{if(e.loc===id){e.loc=undefined;e.v=0}});save();render()}};
+function empRow(e,i){
+  const ed=window.__editId===e.id,o=officeOf(e),da=(o?o.address:S.tpl.addr)||'',dp=(o?o.phone:S.tpl.ph)||'',adr=e.address||da,ph=e.ophone||dp;
+  const cust=f=>f?' <span class="pill p" style="font-size:10px;padding:1px 7px">custom</span>':'';
+  const row=`<tr class="${ed?'editing':''}" style="animation-delay:${i*.04}s"><td><span class="av">${esc(ini(e.name))}</span>${esc(e.name)}${e.empId?`<div class="hint" style="margin:0 0 0 44px">ID ${esc(e.empId)}</div>`:''}</td><td>${esc(e.email)}</td><td>${esc(e.designation)}</td>`+
+  `<td><input class="inl" list="deptList" value="${esc(e.department||'')}" onchange="setDept(${e.id},this.value)"></td><td><select onchange="setLoc(${e.id},this.value)">${locOpts(e.loc)}</select></td><td>${esc(ctryOf(e))||'—'}</td>`+
+  `<td><div class="cellt">${esc(adr)||'—'}${cust(e.address)}</div></td><td><div class="cellt">${esc(ph)||'—'}${cust(e.ophone)}</div></td><td>${esc(e.mobile||'')}</td>`+
+  `<td class="act" style="text-align:right;white-space:nowrap"><button class="btn ${ed?'':'g '}sm" onclick="${ed?'cancelEdit()':'startEdit('+e.id+')'}">${ed?'Close':'✎ Edit'}</button> <button class="btn d sm" onclick="del(${e.id})">Delete</button></td></tr>`;
+  if(!ed)return row;
+  return row+`<tr class="editrow"><td colspan="10"><div class="eform">
+    <div><label>Designation</label><input id="x_d${e.id}" value="${esc(e.designation)}"></div>
+    <div><label>Mobile</label><input id="x_m${e.id}" value="${esc(e.mobile||'')}"></div>
+    <div style="flex:2;min-width:260px"><label>Address (appears in the signature)</label><textarea id="x_a${e.id}" rows="2" style="min-height:60px">${esc(adr)}</textarea><div class="hint" style="margin:2px 0 0">Location default: ${esc(da)||'—'}</div></div>
+    <div><label>Office phone</label><input id="x_p${e.id}" value="${esc(ph)}"><div class="hint" style="margin:2px 0 0">Location default: ${esc(dp)||'—'}</div></div>
+    <div class="eact"><button class="btn sm" onclick="saveEdit(${e.id})">💾 Save</button> <button class="btn g sm" onclick="cancelEdit()">Cancel</button></div></div></td></tr>`}
+window.startEdit=id=>{window.__editId=id;render()};
+window.cancelEdit=()=>{window.__editId=null;render()};
+window.saveEdit=id=>{const e=S.emps.find(x=>x.id===id),o=officeOf(e),da=(o?o.address:S.tpl.addr)||'',dp=(o?o.phone:S.tpl.ph)||'';
+  const d=$('#x_d'+id).value.trim(),m=$('#x_m'+id).value.trim(),a=$('#x_a'+id).value.trim().replace(/\s*\n\s*/g,', '),p=$('#x_p'+id).value.trim();
+  const na=a===da||!a?undefined:a,np=p===dp||!p?undefined:p;let ch=false;
+  if(d&&d!==e.designation){e.designation=d;ch=true}
+  if(m!==(e.mobile||'')){e.mobile=m;ch=true}
+  if(na!==e.address){e.address=na;ch=true}
+  if(np!==e.ophone){e.ophone=np;ch=true}
+  if(ch)e.v=0;window.__editId=null;save();render();toast(ch?'Saved — '+e.name+"'s signature needs a refresh (push from Signature Updates)":'No changes')};
 function countTo(k,n){const el=$(`[data-c=${k}]`),from=+el.textContent||0;if(from===n)return;const t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/600);el.textContent=Math.round(from+(n-from)*p);if(p<1)requestAnimationFrame(f)})(t0)}
 $('#empForm').onsubmit=ev=>{ev.preventDefault();const id=+$('#eid').value,o={name:$('#en').value.trim(),email:$('#ee').value.trim(),designation:$('#ed').value.trim(),mobile:$('#em').value.trim(),department:$('#edp').value.trim(),loc:$('#el').value?+$('#el').value:undefined};
   if(id){Object.assign(S.emps.find(e=>e.id===id),o,{v:0});toast('Employee updated — signature needs refresh')}else{S.emps.push({id:S.nid++,...o,v:0});toast('Employee added')}
