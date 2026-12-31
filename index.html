@@ -86,8 +86,9 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}footer a{c
 .logo{flex-direction:column;align-items:flex-start;gap:0}.mainlogo{height:46px;width:auto;display:block}.logo small{margin-top:0}
 .card{overflow-x:auto}
 #empBody td{padding:10px 8px;font-size:13.5px}
+.inl.ovr{border-color:var(--or);background:#fff8ef}textarea.inl.adr{min-width:240px;min-height:0;resize:vertical;font:inherit;font-size:13px}
 .fbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}.fbar>div{min-width:150px;flex:1}.fbar select{padding:9px 10px}
-td select,td input.inl{padding:6px 8px;font-size:13px;min-width:120px}
+td select,td input.inl,td textarea.inl{padding:6px 8px;font-size:13px;min-width:120px}
 .brand{border-left:2px solid var(--ln);padding-left:16px;margin-left:-6px;line-height:1.1}
 .brand b{display:block;font-size:26px;letter-spacing:.5px;font-weight:700;background:linear-gradient(90deg,var(--or),#e8851a 50%,var(--or));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
 .brand span{font-size:11px;color:var(--mut);letter-spacing:.6px;text-transform:uppercase}
@@ -140,7 +141,7 @@ td select,td input.inl{padding:6px 8px;font-size:13px;min-width:120px}
       <button class="btn" id="xlsIn">📊 Import Employee Master (Excel)</button><input type="file" id="xlsFile" accept=".xlsx" hidden><button class="btn g" id="csvIn">⬆ Import CSV</button><button class="btn g" id="csvOut">⬇ Export CSV</button>
       <input type="file" id="csvFile" accept=".csv" hidden>
     </div>
-    <table><thead><tr><th>Employee</th><th>Email</th><th>Designation</th><th>Department</th><th>Location</th><th>Country</th><th>Mobile</th><th></th></tr></thead><tbody id="empBody"></tbody></table>
+    <table><thead><tr><th>Employee</th><th>Email</th><th>Designation</th><th>Department</th><th>Location</th><th>Country</th><th>Address (editable)</th><th>Office phone (editable)</th><th>Mobile</th><th></th></tr></thead><tbody id="empBody"></tbody></table>
     <div id="eMore" style="text-align:center;margin-top:14px"></div>
     <div class="hint">CSV columns: <code>name,email,designation,mobile,department,location</code> (location = office name from Master; header row optional; existing employees are updated by email)</div>
   </div>
@@ -258,7 +259,7 @@ function sigHTML(e,t=S.tpl){
   const l1=[`<a href="mailto:${esc(e.email)}" style="color:#37332f;text-decoration:none">${esc(e.email)}</a>`];
   if(e.mobile)l1.push(esc(e.mobile));
   if(web)l1.push(`<a href="${esc(web)}" style="color:#1a0dab;text-decoration:underline">${esc(web.replace(/^https?:\/\//,'').replace(/\/in\/en\/?$/,'').replace(/\/$/,''))}</a>`);
-  const o=officeOf(e),addr=o?o.address:t.addr,ph=o?o.phone:t.ph;const l2=[];if(addr)l2.push(esc(addr));if(ph)l2.push(esc(ph));
+  const o=officeOf(e),addr=e.address||(o?o.address:t.addr),ph=e.ophone||(o?o.phone:t.ph);const l2=[];if(addr)l2.push(esc(addr));if(ph)l2.push(esc(ph));
   const soc=[['li','#0a66c2','in','LinkedIn'],['fb','#3b5998','f','Facebook'],['ig','#d6249f','ig','Instagram'],['x','#000000','X','X']].filter(s=>u(t[s[0]])).map(s=>`<td style="padding-right:8px"><a href="${esc(u(t[s[0]]))}" title="${s[3]}" style="text-decoration:none"><table cellpadding="0" cellspacing="0" border="0"><tr><td width="26" height="26" align="center" bgcolor="${s[1]}" style="background:${s[1]};color:#fff;font:bold 14px Arial,sans-serif;width:26px;height:26px;line-height:26px;vertical-align:middle">${s[2]}</td></tr></table></a></td>`).join('');
   const logoImg=logo?`<a href="${esc(web||'#')}"><img src="${esc(logo)}" width="100" alt="${esc(t.co)}" style="display:block;border:0;width:100px;height:auto"></a>`:'';
   return `<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#37332f;line-height:1.4;max-width:620px"><tr>`+
@@ -282,7 +283,7 @@ function render(){
   const list=S.emps.filter(passF);
   const en=window.__ePage||10;
   $('#eMore').innerHTML=list.length?'<div class="hint" style="margin:0 0 8px">Showing '+Math.min(en,list.length)+' of '+list.length+' employees</div>'+(list.length>en?'<button class="btn" onclick="window.__ePage=(window.__ePage||10)+10;render()">⌄ See more ('+Math.min(10,list.length-en)+' more)</button> <button class="btn g" onclick="window.__ePage=100000;render()">Show all '+list.length+'</button>':(en>10?'<button class="btn g" onclick="window.__ePage=10;render()">⌃ Show less</button>':'')):'';
-  $('#empBody').innerHTML=list.length?list.slice(0,en).map((e,i)=>`<tr style="animation-delay:${i*.04}s"><td><span class="av">${esc(ini(e.name))}</span>${esc(e.name)}${e.empId?`<div class="hint" style="margin:0 0 0 44px">ID ${esc(e.empId)}</div>`:''}</td><td>${esc(e.email)}</td><td>${esc(e.designation)}</td><td><input class="inl" list="deptList" value="${esc(e.department||'')}" onchange="setDept(${e.id},this.value)"></td><td><select onchange="setLoc(${e.id},this.value)">${locOpts(e.loc)}</select></td><td>${esc(ctryOf(e))||'—'}</td><td>${esc(e.mobile||'')}</td><td style="text-align:right;white-space:nowrap"><button class="btn g sm" onclick="edit(${e.id})">Edit</button> <button class="btn d sm" onclick="del(${e.id})">Delete</button></td></tr>`).join(''):'<tr><td colspan="8" class="empty">No employees match.</td></tr>';
+  $('#empBody').innerHTML=list.length?list.slice(0,en).map((e,i)=>`<tr style="animation-delay:${i*.04}s"><td><span class="av">${esc(ini(e.name))}</span>${esc(e.name)}${e.empId?`<div class="hint" style="margin:0 0 0 44px">ID ${esc(e.empId)}</div>`:''}</td><td>${esc(e.email)}</td><td>${esc(e.designation)}</td><td><input class="inl" list="deptList" value="${esc(e.department||'')}" onchange="setDept(${e.id},this.value)"></td><td><select onchange="setLoc(${e.id},this.value)">${locOpts(e.loc)}</select></td><td>${esc(ctryOf(e))||'—'}</td><td><textarea class="inl adr${e.address?' ovr':''}" rows="2" placeholder="${esc((officeOf(e)?officeOf(e).address:S.tpl.addr)||'')}" onchange="setAddr(${e.id},this.value)">${esc(e.address||'')}</textarea></td><td><input class="inl${e.ophone?' ovr':''}" placeholder="${esc((officeOf(e)?officeOf(e).phone:S.tpl.ph)||'')}" value="${esc(e.ophone||'')}" onchange="setOPhone(${e.id},this.value)"></td><td>${esc(e.mobile||'')}</td><td style="text-align:right;white-space:nowrap"><button class="btn g sm" onclick="edit(${e.id})">Edit</button> <button class="btn d sm" onclick="del(${e.id})">Delete</button></td></tr>`).join(''):'<tr><td colspan="10" class="empty">No employees match.</td></tr>';
   const p=S.emps.filter(pending).length;
   countTo('total',S.emps.length);countTo('pend',p);countTo('done',S.emps.length-p);countTo('act',S.emps.filter(e=>e.sigState==='set').length);$('#pendBadge').textContent=p;
   const dl=S.emps.filter(e=>passU(e)&&(!$('#onlyPend').checked||pending(e)));const act=F.dept||F.loc||F.ctry||F.q||F.stat,shown=S.emps.filter(passU);const ps=$('#pushShown');ps.style.display=act&&API?.configured?'':'none';ps.textContent='🚀 Push to the '+shown.length+' shown';const ds=$('#delShown');ds.style.display=act&&API?.configured?'':'none';ds.textContent='🗑 Delete signatures of the '+shown.length+' shown';$('#dStat').value=F.stat;
@@ -326,6 +327,8 @@ for(const p of['f','d']){
 }
 const locOpts=cur=>'<option value="">— none —</option>'+S.master.offices.map(o=>'<option value="'+o.id+'"'+(cur===o.id?' selected':'')+'>'+esc(o.name)+'</option>').join('');
 window.setDept=(id,v)=>{S.emps.find(e=>e.id===id).department=v.trim();save();render()};
+window.setAddr=(id,v)=>{const e=S.emps.find(x=>x.id===id);v=v.trim();if((e.address||'')===v)return;e.address=v||undefined;e.v=0;save();render();toast(v?'Address saved for '+e.name+' — signature needs refresh':'Address reset to the location default')};
+window.setOPhone=(id,v)=>{const e=S.emps.find(x=>x.id===id);v=v.trim();if((e.ophone||'')===v)return;e.ophone=v||undefined;e.v=0;save();render();toast(v?'Office phone saved for '+e.name+' — signature needs refresh':'Office phone reset to the location default')};
 window.setLoc=(id,v)=>{const e=S.emps.find(x=>x.id===id);e.loc=v?+v:undefined;e.v=0;save();render();toast('Location updated — signature needs refresh')};
 $('#pushShown').onclick=()=>{const l=S.emps.filter(passU);if(l.length&&confirm('Push the HR standard to the '+l.length+' employee(s) currently shown?\n\nThis overwrites their Gmail signatures.'))pushGmail(l)};
 // ---- master (offices)
